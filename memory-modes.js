@@ -16,6 +16,7 @@ function local() {
   }
 }
 const available = () => [...new Set([...local(), ...cloud])].slice(0, 30);
+const lessons = () => window.jopeyApprovedLessons?.() ?? [];
 function renderSelection() {
   choices.replaceChildren();
   if (mode.value !== 'manual') return;
@@ -29,11 +30,21 @@ function renderSelection() {
     line.append(label);
     choices.append(line);
   }
+  for (const lesson of lessons()) {
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.dataset.lessonId = lesson.id;
+    label.append(check, ' Lesson: ', lesson.title, ' (' + lesson.status + ')');
+    const line = document.createElement('div');
+    line.append(label);
+    choices.append(line);
+  }
 }
 
 mode.value = 'manual';
 mode.onchange = () => {
-  if (mode.value === 'automatic' && !confirm('Include saved local memories and connected cloud memories in each AI chat request in this tab?')) {
+  if (mode.value === 'automatic' && !confirm('Include saved memories and matching approved journal lessons in AI chat requests in this tab?')) {
     mode.value = 'manual';
   }
   if (mode.value === 'disabled') cloud = [];
@@ -76,9 +87,42 @@ window.jopeyChatMemories = () => {
   if (mode.value === 'disabled') return [];
   const current = available();
   if (mode.value === 'automatic') return current;
-  const checks = [...choices.querySelectorAll('input:checked')];
+  const checks = [...choices.querySelectorAll('input:checked:not([data-lesson-id])')];
   const selected = new Set(checks.map(check => check.value));
   checks.forEach(check => { check.checked = false; });
   return current.filter(entry => selected.has(entry));
 };
 renderSelection();
+
+const stopWords = new Set('about after again also because before being could from have into just more most other should some than that their them then there these they this those through what when where which while will with would your'.split(' '));
+function keywords(text) {
+  return new Set((text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])
+    .filter(word => !stopWords.has(word)));
+}
+
+window.jopeyChatLessons = message => {
+  if (mode.value === 'disabled') return [];
+  const current = lessons();
+  if (mode.value === 'manual') {
+    const checks = [...choices.querySelectorAll('input[data-lesson-id]:checked')];
+    const selected = new Set(checks.map(check => check.dataset.lessonId));
+    checks.forEach(check => { check.checked = false; });
+    return current.filter(lesson => selected.has(lesson.id)).slice(0, 3);
+  }
+  const words = keywords(message);
+  return current.map(lesson => {
+    const topic = keywords(lesson.title + ' ' + lesson.observations);
+    return { lesson, score: [...words].filter(word => topic.has(word)).length };
+  }).filter(item => item.score >= 2).sort((a, b) => b.score - a.score)
+    .slice(0, 3).map(item => item.lesson);
+};
+window.addEventListener('jopey-journal-changed', renderSelection);
+renderSelection();
+
+// Read mode and selection synchronously for the same outgoing request.
+window.jopeyChatLessonContext = message => ({
+  learningMode: mode.value,
+  learningLessons: window.jopeyChatLessons(message).map(({
+    kind, status, title, observations, source, hypothesis, uncertainty, nextCheck,
+  }) => ({ kind, status, title, observations, source, hypothesis, uncertainty, nextCheck })),
+});
