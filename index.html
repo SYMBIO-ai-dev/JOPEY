@@ -316,9 +316,25 @@ function chooseSpeechVoice(){
   const otherEnglish=voices.find(voice=>/^en(?:-|$)/i.test(voice.lang||"")&&!/^en-in(?:-|$)/i.test(voice.lang||""));
   return otherEnglish||null;
 }
+function cleanSpeechText(text){
+  return String(text)
+    .replace(/\[\[SOPHIA_MEMORY:[\s\S]*?\]\]/gi, "")
+    .replace(/!?(?:\[([^\]\n]+)\])\([^\n)]*\)/g, "$1")
+    .replace(/^\s*#{1,6}\s+/gm, "")
+    .replace(/^[ \t]*(?:[-+*•]|\d+[.)])[ \t]+/gm, "")
+    .replace(/^[ \t]*[-*_]{3,}[ \t]*$/gm, "")
+    .replace(/\*+|`+|~{2,}/g, "")
+    .replace(/\b__([^\n]+?)__\b/g, "$1")
+    .replace(/(\d)\.(?=\d)/g, "$1 point ")
+    .replace(/(\d),(?=\d{3}\b)/g, "$1")
+    .replace(/[.,;:!?]+/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n+ */g, "\n")
+    .trim();
+}
 function speakSophia(text){
   if(!speechEnabled||!("speechSynthesis" in window)||!text)return;
-  const clean=String(text).replace(/\[\[SOPHIA_MEMORY:[\s\S]*?\]\]/gi,"").trim();
+  const clean=cleanSpeechText(text);
   if(!clean)return;
   window.speechSynthesis.cancel();
   currentSpokenReply=clean;
