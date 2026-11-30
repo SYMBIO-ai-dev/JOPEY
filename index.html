@@ -322,6 +322,25 @@ function chooseSpeechVoice(){
   const otherEnglish=voices.find(voice=>/^en(?:-|$)/i.test(voice.lang||"")&&!/^en-in(?:-|$)/i.test(voice.lang||""));
   return otherEnglish||null;
 }
+function interpretSpeechContext(text){
+  const small=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+  const tens=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const words=n=>n<20?small[n]:tens[Math.floor(n/10)]+(n%10?"-"+small[n%10]:"");
+  const year=y=>{const n=Number(y), a=Math.floor(n/100), b=n%100;
+    if(n>=2000&&n<2010)return "two thousand"+(b?" and "+words(b):"");
+    return words(a)+(b===0?" hundred":b<10?" oh "+words(b):" "+words(b));};
+  const ordinal=d=>{const n=Number(d);return ({1:"first",2:"second",3:"third",5:"fifth",8:"eighth",9:"ninth",12:"twelfth",20:"twentieth",21:"twenty-first",22:"twenty-second",23:"twenty-third",30:"thirtieth",31:"thirty-first"})[n]||words(n)+"th";};
+  const months="January|February|March|April|May|June|July|August|September|October|November|December";
+  const day="(0?[1-9]|[12][0-9]|3[01])";
+  const yr="([12][0-9]{3})";
+  return text
+    .replace(new RegExp("\\b("+months+") +"+day+"(?:st|nd|rd|th)?(?:, *| +)"+yr+"\\b(?![.,]\\d)","gi"),(_,m,d,y)=>ordinal(d)+" of "+m+" "+year(y))
+    .replace(new RegExp("\\b"+day+"(?:st|nd|rd|th)? +("+months+")(?:, *| +)"+yr+"\\b(?![.,]\\d)","gi"),(_,d,m,y)=>ordinal(d)+" of "+m+" "+year(y))
+    .replace(/\b((?:the year|year) +)([12]\d{3})\b(?![.,]\d)/gi,(_,prefix,y)=>prefix+year(y))
+    .replace(/\b([12]\d{3}) +(AD|CE|BC|BCE)\b/gi,(_,y,era)=>year(y)+" "+era.toUpperCase().split("").join(" "))
+    .replace(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)\b\.?/gi,(_,h,m,ap)=>words(Number(h))+(m==="00"?"":Number(m)<10?" oh "+words(Number(m)):" "+words(Number(m)))+" "+ap[0].toUpperCase()+" M")
+    .replace(/(\d+(?:\.\d+)?)\s*°\s*([CF])\b/g,(_,n,u)=>n+" degrees "+(u==="C"?"Celsius":"Fahrenheit"));
+}
 function speechPhrases(text){
   return String(text)
     .replace(/\[\[SOPHIA_MEMORY:[\s\S]*?\]\]/gi, "")
@@ -331,6 +350,7 @@ function speechPhrases(text){
     .replace(/^[ \t]*[-*_]{3,}[ \t]*$/gm, "")
     .replace(/\*+|`+|~{2,}/g, "")
     .replace(/\b__([^\n]+?)__\b/g, "$1")
+    .replace(/[^\n]+/g, line=>interpretSpeechContext(line))
     .replace(/(\d)\.(?=\d)/g, "$1 point ")
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
     
