@@ -113,6 +113,15 @@
 .jopey-hero{min-height:calc(100vh - 115px);display:grid;place-items:center;padding:35px 18px}.jopey-intro{width:min(100%,820px);max-width:820px}.jopey-hero h1{font-size:clamp(32px,5vw,58px)}.jopey-hero .creator-credit{font-size:clamp(17px,2.4vw,25px);font-weight:600;margin:8px 0 14px}.jopey-orb-stage{margin-bottom:12px}.jopey-orb{width:132px;height:132px;font-size:65px}.home-compose{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);background:var(--panel);border-radius:40px;box-shadow:0 8px 24px #4279b51a;margin:30px auto 22px}.home-compose input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);padding:12px;outline:none}.home-compose:focus-within{outline:2px solid var(--accent)}.home-compose button{border-radius:50%;width:42px;height:42px;padding:0;font-size:21px}.home-links{justify-content:center;margin-top:20px}.home-links button,.home-links a{border-radius:24px}.home-links a{color:var(--accent2)}.sidebar{overflow-y:auto;gap:12px}.menu-toggle{display:inline-flex}.jopey-welcome{margin:20px auto}.jopey-welcome:not(.personal-open){display:none}
 @media(min-width:721px){.app.nav-collapsed{grid-template-columns:0 minmax(0,1fr)}.app.nav-collapsed .sidebar{visibility:hidden;padding:0;overflow:hidden}}
 @media(max-width:720px){.jopey-hero{min-height:calc(100svh - 95px)}.home-compose{gap:3px}.home-compose button{width:36px;height:36px}.home-compose input{padding:8px}.jopey-orb-stage{height:145px}.top-actions .soft-button{display:inline-flex}}
+
+/* Keep the opening composer inside narrow mobile grid tracks. */
+@media(max-width:720px){
+ .jopey-hero{grid-template-columns:minmax(0,1fr)}
+ .jopey-intro{min-width:0;max-width:100%}
+ .home-compose{width:100%;max-width:100%;min-width:0;gap:4px;padding:6px}
+ .home-compose input{flex:1 1 0%;width:0;min-width:0;padding:6px 2px;font-size:16px}
+ .home-compose button{flex:0 0 36px;width:36px;height:36px;min-width:36px}
+}
 </style>
 </head>
 <body>
