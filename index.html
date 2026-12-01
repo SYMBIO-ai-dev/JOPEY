@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101827">
-<title>JOPEY 2.0</title>
+<title>JOPEY</title>
 <style>
 .code-block {
     margin: 12px 0;
@@ -144,7 +144,7 @@
   <nav class="nav"><button data-view="permissions"><span class="nav-icon">⬡</span>Permissions & control</button><button data-view="settings"><span class="nav-icon">⚙</span>Settings</button></nav>
   <div class="sidebar-bottom">
     <div class="connection"><div>Assistant status</div><strong id="sideStatus">Waiting to start</strong><div id="sideStatusDetail">Start JOPEY when you're ready.</div></div>
-    <div class="sidebar-footer">JOPEY 2.0 · A shared work in progress</div>
+    <div class="sidebar-footer">JOPEY · A shared work in progress</div>
   </div>
 </aside>
 <main class="main">
@@ -210,7 +210,7 @@
   <section class="view" id="view-projects">
     <div class="eyebrow">Shared work</div><h1>Projects & development</h1><p>A home for JOPEY's development, this website and the ideas we're working towards.</p>
     <div class="grid">
-      <article class="card span-6"><div class="card-icon">◈</div><h3>JOPEY 2.0 website</h3><p>The web interface, chat experience, identity loading, memory tools and GitHub connection.</p><span class="badge good">Current project</span><p class="small">Repository: SYMBIO-ai-dev/Sophia-Web</p></article>
+      <article class="card span-6"><div class="card-icon">◈</div><h3>JOPEY website</h3><p>The web interface, chat experience, identity loading, memory tools and GitHub connection.</p><span class="badge good">Current project</span><p class="small">Repository: SYMBIO-ai-dev/Sophia-Web</p></article>
       <article class="card span-6"><div class="card-icon">⌘</div><h3>JOPEY main project</h3><p>The main codebase. JOPEY can read and analyse approved files, subject to the Worker and GitHub configuration.</p><span class="badge good">Read-only access</span><p class="small">Repository: SYMBIO-ai-dev/SOPHIA</p></article>
     </div>
     <div class="panel" style="margin-top:16px"><div class="panel-header"><div><h2>GitHub file access</h2><p class="muted">Test the existing read-only connection.</p></div><button class="soft-button" id="githubTestButton" type="button">Test GitHub access</button></div><div class="result" id="githubTestResult" role="status" aria-live="polite">The GitHub file-reading test has not been run yet.</div></div>
@@ -284,9 +284,9 @@
   <section class="view" id="view-settings">
     <div class="eyebrow">Make it yours</div><h1>Settings</h1><p>Small personal touches for this browser. These settings do not change JOPEY's underlying AI model or Identity Core.</p>
     <div class="panel"><h2>Appearance</h2><div class="field"><label for="themeSelect">Colour theme</label><select id="themeSelect"><option value="ice">Ice blue</option><option value="midnight">Midnight blue</option><option value="champagne">Champagne</option><option value="champagne-dusk">Champagne Dusk</option></select></div><div class="status-line" id="settingsStatus"></div></div>
-    <div class="panel"><h2>Your name</h2><p>Choose what JOPEY should call you during this visit. Your name is not saved when you close the website. When you chat, JOPEY’s remote AI service receives your name so JOPEY can address you personally.</p><div class="field"><label for="visitorNameInput">What would you like JOPEY to call you?</label><input id="visitorNameInput" maxlength="40" placeholder="Your preferred name"></div><div class="row"><button class="primary-button" id="saveVisitorName">Save name</button><button class="soft-button" id="skipVisitorName">Use no name</button></div><div class="status-line" id="visitorNameStatus"></div></div><div class="panel"><h2>About JOPEY</h2><p>JOPEY 2.0 is a developing personal AI companion. Some areas in this interface are working local tools; others are clearly marked as planned so we don't mistake a design for a working capability.</p><div class="row"><span class="badge">Version 2.0</span><span class="badge" id="identityState">Identity Core: not loaded</span></div></div>
+    <div class="panel"><h2>Your name</h2><p>Choose what JOPEY should call you during this visit. Your name is not saved when you close the website. When you chat, JOPEY’s remote AI service receives your name so JOPEY can address you personally.</p><div class="field"><label for="visitorNameInput">What would you like JOPEY to call you?</label><input id="visitorNameInput" maxlength="40" placeholder="Your preferred name"></div><div class="row"><button class="primary-button" id="saveVisitorName">Save name</button><button class="soft-button" id="skipVisitorName">Use no name</button></div><div class="status-line" id="visitorNameStatus"></div></div><div class="panel"><h2>About JOPEY</h2><p>JOPEY is a developing personal AI companion. Some areas in this interface are working local tools; others are clearly marked as planned so we don't mistake a design for a working capability.</p><div class="row"><span class="badge">Version 2.0</span><span class="badge" id="identityState">Identity Core: not loaded</span></div></div>
   </section>
-  <div class="footer-note">JOPEY 2.0 · Learn together. Think carefully. Build responsibly.</div>
+  <div class="footer-note">JOPEY · Learn together. Think carefully. Build responsibly.</div>
 </main>
 </div>
 
