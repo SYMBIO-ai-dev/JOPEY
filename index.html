@@ -536,7 +536,7 @@ updateOpeningGreeting();
 function openingChat(){const draft=openingInput.value;navigate("chat");if(draft.trim())input.value=draft;openingInput.value="";}
 function flushOpeningMessage(){
   if(openingPending===null)return;
-  if(!$('view-chat').classList.contains('active')||input.value!==openingPending){openingPending=null;return;}
+  if(!$('view-chat').classList.contains('active')||input.value.trim()!==openingPending){openingPending=null;return;}
   if(!ready||!turnstileToken||busy)return;
   openingPending=null;
   sendButton.click();
