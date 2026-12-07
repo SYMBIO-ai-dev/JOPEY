@@ -1,0 +1,40 @@
+// Ephemeral Chrome DevTools Protocol verification of public JOPEY.
+// Do not send chat messages. Intercept/block any attempted Worker request.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let page;
+for(let i=0;i<50;i++){try{const res=await fetch("http://127.0.0.1:9223/json/list");page=(await res.json()).find(x=>x.type==="page");if(page)break;}catch{}await sleep(150);}
+if(!page)throw Error("No Chrome DevTools page");
+const ws=new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true});});
+let seq=0, apiRequests=0;
+const pending=new Map();
+ws.addEventListener("message",e=>{const x=JSON.parse(e.data);
+if(x.method==="Network.requestWillBeSent"&&/^https:\/\/api\.jopey\.uk(?:\/|$)/.test(x.params.request.url))apiRequests++;
+if(x.id&&pending.has(x.id)){const p=pending.get(x.id);pending.delete(x.id);x.error?p.reject(Error(JSON.stringify(x.error))):p.resolve(x.result);}});
+const cmd=(method,params={})=>new Promise((r,j)=>{const id=++seq;pending.set(id,{resolve:r,reject:j});ws.send(JSON.stringify({id,method,params}));});
+const run=async expression=>{const result=await cmd("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error("Runtime exception");return result.result.value;};
+const wait=async (expr,label)=>{for(let i=0;i<80;i++){try{if(await run(expr))return;}catch{}await sleep(150);}throw Error("Timeout "+label);};
+await cmd("Page.enable");await cmd("Network.enable");await cmd("Network.setBlockedURLs",{urls:["*://api.jopey.uk/*"]});
+await cmd("Page.navigate",{url:"https://jopey.uk/?new_chat_live_browser=20261207"});
+await wait("!!document.getElementById('newChatButton')","button");
+const visible=await run("(()=>{let b=document.getElementById('newChatButton');return b.textContent.trim()==='New Chat'&&!!b.closest('.chat-head')&&!!(b.offsetWidth||b.offsetHeight||b.getClientRects().length)})()");
+if(!visible)throw Error("New Chat not visible");
+console.log("PASS real live New Chat visible");
+await run("localStorage.setItem('sophia_saved_memories',JSON.stringify(Array.from({length:9},(_,i)=>'Synthetic isolated memory '+i)));document.querySelector('button[data-view=chat]').click();true");
+await wait("document.getElementById('identityBadge').textContent==='Identity Core loaded'&&!document.getElementById('userInput').disabled","identity core");
+console.log("PASS real live chat initializes");
+const before=await run("JSON.stringify({identity:document.getElementById('identityBadge').textContent,memories:localStorage.getItem('sophia_saved_memories'),mode:document.getElementById('memoryMode').value})");
+await run("document.getElementById('userInput').value='An unsent draft';document.getElementById('openingInput').value='A home draft';window.confirm=()=>false;document.getElementById('newChatButton').click();true");
+if(await run("document.getElementById('userInput').value")!=="An unsent draft")throw Error("Cancel lost draft");
+console.log("PASS live cancel preserves draft");
+await run("window.confirm=()=>true;document.getElementById('newChatButton').click();true");
+const after=await run("JSON.stringify({status:document.getElementById('chatSubstatus').textContent,draft:document.getElementById('userInput').value,home:document.getElementById('openingInput').value,bubbles:document.getElementById('conversation').children.length,identity:document.getElementById('identityBadge').textContent,memories:localStorage.getItem('sophia_saved_memories'),mode:document.getElementById('memoryMode').value})");
+const a=JSON.parse(after),b=JSON.parse(before);
+if(a.status!=="New chat ready. Saved memories unchanged."||a.draft||a.home||a.bubbles!==0)throw Error("New Chat live reset failed "+after);
+console.log("PASS real live New Chat clears draft and chat DOM");
+if(a.identity!==b.identity||a.memories!==b.memories||a.mode!=="manual")throw Error("Identity/memory changed");
+console.log("PASS live identity, Manual mode and synthetic memories unchanged");
+if(apiRequests!==0)throw Error("Unexpected Worker requests: "+apiRequests);
+console.log("PASS no live Worker/AI invocation attempted");
+console.log("LIVE_NEW_CHAT_CHROMIUM_PASS 6/6");
+ws.close();
