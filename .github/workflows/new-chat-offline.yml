@@ -1,0 +1,48 @@
+name: JOPEY New Chat offline browser integration
+on:
+  pull_request:
+    paths:
+      - index.html
+      - memory-modes.js
+      - development/test_new_chat_browser.py
+      - .github/workflows/new-chat-offline.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate instrumented whole-page local HTML
+        run: python3 -B development/test_new_chat_browser.py
+      - name: Exercise real frontend in headless Chrome with intercepted network
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/jopey-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/new-chat-integration.html -o /dev/null; then break; fi
+            sleep 0.1
+          done
+          chrome="$(command -v google-chrome || command -v chromium)"
+          "$chrome" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --disable-background-networking --no-first-run --no-default-browser-check \
+            --disable-extensions --disable-sync \
+            --user-data-dir="$(mktemp -d)" --virtual-time-budget=15000 \
+            --dump-dom http://127.0.0.1:8765/new-chat-integration.html \
+            > /tmp/jopey-newchat-browser.txt 2>/tmp/jopey-chrome-stderr.txt
+          python3 - <<'PY'
+          import html, pathlib, re, sys
+          content=pathlib.Path('/tmp/jopey-newchat-browser.txt').read_text()
+          found=re.search(r'<pre id="new-chat-integration-results">([\s\S]*?)</pre>',content)
+          if not found:
+              print("FAIL: browser produced no integration result");sys.exit(1)
+          result=html.unescape(found.group(1))
+          print(result)
+          if not result.startswith("JOPEY_NEW_CHAT_INTEGRATION_PASS "):
+              sys.exit(1)
+          PY
