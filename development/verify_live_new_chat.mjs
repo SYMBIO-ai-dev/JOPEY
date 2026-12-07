@@ -17,6 +17,7 @@ const wait=async (expr,label)=>{for(let i=0;i<80;i++){try{if(await run(expr))ret
 await cmd("Page.enable");await cmd("Network.enable");await cmd("Network.setBlockedURLs",{urls:["*://api.jopey.uk/*"]});
 await cmd("Page.navigate",{url:"https://jopey.uk/?new_chat_live_browser=20261207"});
 await wait("!!document.getElementById('newChatButton')","button");
+await run("document.querySelector('button[data-view=chat]').click();true");
 const visible=await run("(()=>{let b=document.getElementById('newChatButton');return b.textContent.trim()==='New Chat'&&!!b.closest('.chat-head')&&!!(b.offsetWidth||b.offsetHeight||b.getClientRects().length)})()");
 if(!visible)throw Error("New Chat not visible");
 console.log("PASS real live New Chat visible");
