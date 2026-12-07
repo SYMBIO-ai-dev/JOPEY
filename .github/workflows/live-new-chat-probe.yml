@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/live-new-chat-probe.yml
+      - development/verify_live_new_chat.mjs
 permissions:
   contents: read
 jobs:
@@ -40,3 +41,16 @@ jobs:
                   raise SystemExit('Live site did not match exact merged index.html; stop')
               time.sleep(6)
           PY
+      - name: Verify live New Chat interaction using isolated headless Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v chromium)"
+          "$chrome" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --disable-background-networking --no-first-run --no-default-browser-check \
+            --disable-extensions --disable-sync --remote-debugging-port=9223 \
+            --remote-allow-origins='*' --user-data-dir="$(mktemp -d)" \
+            about:blank >/tmp/jopey-live-chrome.out 2>/tmp/jopey-live-chrome.err &
+          chrome_pid=$!
+          trap 'kill "$chrome_pid" 2>/dev/null || true' EXIT
+          node development/verify_live_new_chat.mjs
