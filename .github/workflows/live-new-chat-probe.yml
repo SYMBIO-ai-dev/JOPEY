@@ -1,0 +1,42 @@
+name: JOPEY read-only live New Chat verification
+on:
+  pull_request:
+    paths:
+      - .github/workflows/live-new-chat-probe.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify live homepage bytes without invoking AI
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, pathlib, time, urllib.request
+          original=pathlib.Path('index.html').read_bytes()
+          reference=hashlib.sha256(original).hexdigest()
+          print('Main SHA256:',reference)
+          for attempt in range(1,7):
+              req=urllib.request.Request('https://jopey.uk/?new_chat_verify=20261207_'+str(attempt),
+                  headers={'User-Agent':'JOPEY-NewChat-ReadOnly-Verification/1.0','Cache-Control':'no-cache','Pragma':'no-cache'})
+              try:
+                  with urllib.request.urlopen(req,timeout=12) as res:
+                      payload=res.read(2_000_000)
+                      code=res.status
+                      final=res.geturl()
+                  actual=hashlib.sha256(payload).hexdigest()
+                  found=b'id="newChatButton"' in payload and b'messages.length=0;' in payload
+                  print('Probe',attempt,'HTTP',code,'URL',final,'bytes',len(payload),'SHA256',actual,'newChat',found,'exact',payload==original)
+                  if code==200 and found and payload==original:
+                      print('LIVE_NEW_CHAT_HTTP_VERIFIED')
+                      break
+              except Exception as e:
+                  print('Probe',attempt,'error',str(e)[:250])
+              if attempt==6:
+                  raise SystemExit('Live site did not match exact merged index.html; stop')
+              time.sleep(6)
+          PY
