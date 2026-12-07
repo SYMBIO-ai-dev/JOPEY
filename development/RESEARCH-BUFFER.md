@@ -1,0 +1,15 @@
+# Research Buffer Zone v0.1 — design specification
+
+Status: draft; no live retrieval, runtime enforcement or tests claimed.
+
+## Claim record
+JSON-compatible fields: schema_version, claim_id, assertion, source {uri, retrieved_at, published_at nullable, origin_id nullable, content_sha256}, assessment {confidence nullable, uncertainty, claim_type, conflicting_claim_ids}, security {trust: unverified, instruction_authority: none}, expires_at, status. Promotion evidence and owner approval must be stored separately by a trusted controller, never accepted from external records. Unknown confidence is not a probability. Validate strict types, bounded lengths, UTC timestamps, unique IDs, expiry after retrieval, allowed enums and reject unknown fields. Source digest records bytes, not truth. Preserve competing claims and shared origins; unknown independence is not independent evidence.
+
+## Isolation and sanitization
+Research worker has no identity, memory, key, deployment or write-to-knowledge capability. External content is data regardless of grammar. Declarative/imperative detection is only a supplementary flag, never an authority boundary. No execution of downloaded code, scripts or markup. Extract bounded inert text, flag suspicious content, quarantine on uncertainty. Treat extracted claims and model outputs as untrusted. No tool calls, permission changes or secret access based on external text. Do not include protected data in outbound queries. Enforce public destination validation including DNS resolution and redirects, reject private/link-local/loopback addresses, restrict protocols to HTTPS, bound bytes, requests, redirects, time and concurrency. Disable live retrieval until controls and free resource boundary verified. Mock-only initially.
+
+## Lifecycle
+Retrieved -> quarantined or unverified -> temporary session use (explicit attribution and uncertainty) -> owner-selected promotion candidate -> protection, intelligence, recovery verification -> separate authenticated owner approval and trusted knowledge writer -> verified knowledge. Expired records cannot be used or promoted; re-fetch and reassess as new records. Session end purges volatile records. No automatic memory writes; preserve Manual mode and protected identity. Approval binds exact candidate digest and dossier; reject replay, stale evidence or changed candidate. A passed dossier is not deployment authorization.
+
+## Acceptance tests planned
+Reject imperative and declarative authority injection; reject forged approval and trust fields; deny identity/key access and outbound secret transfer; reject private destinations and redirect bypass; enforce byte/time/request/concurrency ceilings; reject expired claims at read and promotion; preserve contradictory claims and deduplicate shared origins; reject missing provenance and malformed records; verify session isolation and purge; require independently validated dossier and authenticated digest-bound owner approval; demonstrate rollback in isolation. No claim of universal injection immunity. Existing integrity allowlist must be updated and tested before this branch can pass its gate.
