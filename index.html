@@ -148,7 +148,7 @@
   </div>
 </aside>
 <main class="main">
-  <header class="topbar"><div class="row"><button class="icon-button menu-toggle" id="menuToggle" aria-label="Open navigation">☰</button><div class="crumb" id="breadcrumb">Your space / Home</div></div><div class="top-actions"><span class="badge" id="identityBadge">Identity Core not loaded</span><button class="soft-button" data-go="settings">⚙ Settings</button></div></header>
+  <header class="topbar"><div class="row"><button class="icon-button menu-toggle" id="menuToggle" aria-label="Open navigation">☰</button><div class="crumb" id="breadcrumb">Your space / Home</div></div><div class="top-actions"><span class="badge" id="identityBadge">Identity Core not loaded</span><button class="soft-button" id="jopeyOwnerButton" type="button" hidden>Sign In</button><button class="soft-button" data-go="settings">⚙ Settings</button></div></header>
 
   <section class="view active" id="view-home">
     <div class="hero jopey-hero"><div class="jopey-intro"><div class="jopey-orb-stage" aria-hidden="true"><div class="jopey-ring ring-one"></div><div class="jopey-ring ring-two"></div><div class="jopey-orb">✧</div></div><h1 id="openingGreeting">Welcome to JOPEY.</h1><div class="creator-credit">Created by Keith Jope</div><p>A place to think, learn and create.</p><form class="home-compose" id="openingComposer"><button type="button" class="soft-button" id="openingAttach" aria-label="Attach files">＋</button><textarea id="openingInput" rows="1" aria-label="Ask JOPEY anything" placeholder="Ask JOPEY anything…" autocomplete="off"></textarea><button type="button" class="soft-button" id="openingVoice" aria-label="Open voice conversation">♩</button><button type="submit" class="primary-button" aria-label="Continue to chat">➤</button></form><div class="row jopey-actions home-links"><button class="soft-button" data-go="ideas">Explore an idea</button><button class="soft-button" id="openingLearn">Learn something</button><button class="soft-button" data-go="chat">Let's talk</button></div><div class="row home-links"><button class="soft-button" data-go="settings">Personalise your visit</button><a class="soft-button" href="#jopey-story">Discover my purpose</a></div></div></div>
@@ -1320,5 +1320,20 @@ sync();
 </script>
 <script src="https://jopey.uk/development-journal.js"></script>
 
+
+<!-- JOPEY 5.6.0: isolated Owner UI; existing homepage untouched. -->
+<style>
+#jopeyOwnerButton[hidden],#jopeyOwnerPanel[hidden],#jopeyOwnerRecovery[hidden],#jopeyOwnerSubmit[hidden],#jopeyOwnerKey[hidden]{display:none!important}
+#jopeyOwnerPanel{position:fixed;top:76px;right:18px;z-index:150;max-width:min(370px,calc(100vw - 36px));width:370px;padding:18px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 65px #0007}
+#jopeyOwnerPanel .field input{width:100%}
+#jopeyOwnerPanel .row{justify-content:flex-end}
+</style>
+<section id="jopeyOwnerPanel" hidden role="dialog" aria-label="Private Owner Sign In">
+  <div class="panel-header"><h2>Private Owner Sign In</h2><button id="jopeyOwnerClose" type="button" class="soft-button">Close</button></div>
+  <div class="field"><label for="jopeyOwnerKey">Owner access key</label><input id="jopeyOwnerKey" type="password" autocomplete="off" spellcheck="false" maxlength="64" pattern="[a-f0-9]{64}"></div>
+  <div class="row"><button id="jopeyOwnerRecovery" type="button" class="soft-button" hidden>Verify recovery</button><button id="jopeyOwnerSubmit" type="button" class="primary-button">Sign In</button></div>
+  <p id="jopeyOwnerStatus" class="status-line" role="status" aria-live="polite"></p>
+</section>
+<script src="./owner-ui-560.js" defer></script>
 </body>
 </html>
