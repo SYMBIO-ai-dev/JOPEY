@@ -48,9 +48,16 @@
   async function signOut() {
     if (busy) return;
     busy = true;
-    try { await request('sign-out', 'POST', {}); status.textContent = 'Signed out.'; }
-    catch { status.textContent = 'Connection failed. This browser has ended its session; server expiry remains in effect.'; }
-    finally { forgetSession(); busy = false; refresh(); hide(); }
+    try {
+      await request('sign-out', 'POST', {});
+      forgetSession();
+      refresh();
+      hide();
+    } catch {
+      // Preserve the session on a network failure so revocation can be retried.
+      status.textContent = 'Sign Out could not be confirmed. Retry Sign Out before leaving this device.';
+      panel.hidden = false;
+    } finally { busy = false; }
   }
   async function signIn() {
     if (busy) return;
