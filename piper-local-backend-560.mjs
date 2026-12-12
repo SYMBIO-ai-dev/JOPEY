@@ -68,7 +68,7 @@ async function createEngine() {
   return {cfg,session,phonemizer,phonemize(text) {
     printed=[];
     const status=phonemizer.callMain(['-l',cfg.espeak.voice,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data']);
-    if(status!==0||!Array.isArray(printed[0]?.phoneme_ids)) throw Error('LOCAL_PHONEMIZER_FAILED');
+    if((status!==undefined && status!==0)||!Array.isArray(printed[0]?.phoneme_ids)) throw Error('LOCAL_PHONEMIZER_FAILED');
     return printed[0].phoneme_ids;
   }};
 }
