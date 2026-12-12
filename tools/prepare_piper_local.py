@@ -25,7 +25,12 @@ PKGS = {
     })
 }
 def fetch(url):
+    # Accept npm registry redirects only when they remain HTTPS on the registry.
+    # Failing closed avoids silently retrieving an executable package elsewhere.
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"JOPEY-Piper-Offline-Pilot/1"}), timeout=45) as r:
+        final=urlparse(r.geturl())
+        if final.scheme != "https" or final.hostname != "registry.npmjs.org":
+            raise RuntimeError("Unexpected npm response origin: " + final.hostname.__str__())
         return r.read()
 def sha(data):
     return hashlib.sha256(data).hexdigest()
