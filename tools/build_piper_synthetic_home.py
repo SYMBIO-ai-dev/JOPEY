@@ -18,8 +18,8 @@ CSP=("default-src 'self' data: blob:; connect-src 'self'; "
      "media-src 'self' blob:; worker-src 'self' blob:; "
      "font-src 'self' data:; frame-src 'none'; object-src 'none'; "
      "form-action 'none'; base-uri 'none'")
-TEST_HOOK = """\
-\\n// Local-only synthetic conversation test. Never present in JOPEY production.
+TEST_HOOK = """
+// Local-only synthetic conversation test. Never present in JOPEY production.
 if(location.hostname==='127.0.0.1'&&location.search.includes('piperPilot=1')){
   window.jopeyPiperPilot={
     reply(text){
@@ -31,7 +31,6 @@ if(location.hostname==='127.0.0.1'&&location.search.includes('piperPilot=1')){
     disable(){speechEnabled=false;stopSophiaSpeech();voiceToggle.textContent='Voice: Off';voiceToggle.setAttribute('aria-pressed','false');}
   };
 }
-\
 """
 OVERLAY = """\
 <div id="jopeyPilotToolbar" style="position:fixed;bottom:10px;right:10px;z-index:999999;
