@@ -403,7 +403,7 @@ function speakSophia(text){
   const phrases=speechPhrases(text);
   if(!phrases.length)return;
   const clean=phrases.join(" ");
-  if(clean.length>3000){speakSophiaBrowser(text);return;}
+  if(clean.length>3000){cancelPiperPilot();speakSophiaBrowser(text);return;}
   cancelPiperPilot();
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   currentSpokenReply=clean;
