@@ -31,7 +31,8 @@ if(location.hostname==='127.0.0.1'&&location.search.includes('piperPilot=1')){
     disable(){speechEnabled=false;stopSophiaSpeech();voiceToggle.textContent='Voice: Off';voiceToggle.setAttribute('aria-pressed','false');}
   };
 }
-\\n"""
+\
+"""
 OVERLAY = """\
 <div id="jopeyPilotToolbar" style="position:fixed;bottom:10px;right:10px;z-index:999999;
  background:#17243a;color:#fff;border:2px solid #83b4e9;border-radius:12px;
@@ -69,7 +70,7 @@ def build():
         raise SystemExit("Pilot-gated Piper integration absent; refusing to build.")
     DEST.mkdir()
     try:
-        page=src.replace("<head>","<head>\\n<meta http-equiv=\\"Content-Security-Policy\\" content=\\""+CSP+"\\">",1)
+        page=src.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + CSP + '">', 1)
         page=page.replace(MARKER,TEST_HOOK+MARKER,1)
         page=page.replace("</body>",OVERLAY+"</body>",1)
         (DEST/"index.html").write_text(page,encoding="utf-8")
@@ -80,11 +81,11 @@ def build():
         if (ROOT/"piper-local").is_dir():
             shutil.copytree(ROOT/"piper-local",DEST/"piper-local")
         sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-        inventory={str(p.relative_to(DEST)).replace("\\\\","/"):sha(p)
+        inventory={p.relative_to(DEST).as_posix():sha(p)
                    for p in DEST.rglob("*") if p.is_file()}
         (DEST/"PILOT_HASHES.json").write_text(json.dumps({
             "status":"LOCAL_ONLY_SYNTHETIC_NOT_PRODUCTION",
-            "assets":inventory},indent=2)+"\\n",encoding="utf-8")
+            "assets":inventory},indent=2)+chr(10),encoding="utf-8")
         print("Synthetic homepage prepared:",DEST)
         print("Local-only: py -m http.server 8765 --bind 127.0.0.1")
         print("In Chrome: http://127.0.0.1:8765/pilot-local/?piperPilot=1")
