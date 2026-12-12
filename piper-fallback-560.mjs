@@ -2,7 +2,7 @@
  * The caller supplies a browser-speech fallback and an optional Piper loader.
  */
 export class PiperFallbackCoordinator {
-  constructor({loadBridge, fallback, timeoutMs=12000, timerSet=setTimeout, timerClear=clearTimeout}={}) {
+  constructor({loadBridge, fallback, timeoutMs=12000, timerSet=(callback,ms)=>globalThis.setTimeout(callback,ms), timerClear=id=>globalThis.clearTimeout(id)}={}) {
     if(typeof loadBridge!=='function'||typeof fallback!=='function')throw Error('INVALID_COORDINATOR');
     this.loadBridge=loadBridge;this.fallback=fallback;this.timeoutMs=timeoutMs;
     this.timerSet=timerSet;this.timerClear=timerClear;this.generation=0;this.bridge=null;
@@ -31,7 +31,7 @@ export class PiperFallbackCoordinator {
           onError:error=>{if(active())useFallback(error);}
         });
       })();
-      // A stalled CDN or model download must not leave visitor speech silent forever.
+      // A stalled local model initialization must not leave visitor speech silent forever.
       const deadline=new Promise((_,reject)=>{
         timer=this.timerSet(()=>reject(Error('PIPER_TIMEOUT')),this.timeoutMs);
       });
