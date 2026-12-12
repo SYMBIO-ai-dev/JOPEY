@@ -1,10 +1,10 @@
 /* JOPEY — experimental browser Piper bridge. Candidate only, NOT production audited.
- * No account, memory or chat APIs. Remote library/model may use network.
+ * No account, memory or chat APIs. All speech engine assets must be same-origin.
  * No model is loaded until speak() is explicitly invoked.
  */
 export class PiperVoiceBridge {
   constructor({
-    loadEngine = () => import('https://esm.sh/@realtimex/piper-tts-web@1.1.1'),
+    loadEngine = () => import('./piper-local-backend-560.mjs'),
     AudioCtor = globalThis.Audio,
     URLApi = globalThis.URL,
     voiceId = 'en_GB-cori-medium',
