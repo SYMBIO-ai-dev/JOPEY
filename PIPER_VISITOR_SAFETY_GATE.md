@@ -59,3 +59,11 @@ Earlier Chrome `Illegal invocation` came from calling unbound `setTimeout` / `cl
 - A standalone audit ZIP was created with a strict CSP; JavaScript module syntax validation and ZIP integrity verification succeeded. **The attempted independent headless Chromium localhost run was blocked by `ERR_BLOCKED_BY_ADMINISTRATOR`, so no actual browser network-isolation pass is claimed.**
 - Windows Chrome owner-observed Cori speech, interruption and stop passed earlier. Browser request capture remains pending. Physical Chromebook, Android Chrome, iOS Safari and Firefox compatibility remain untested; emulators alone will not clear device acceptance.
 - No production merge or activation; zero new paid infrastructure.
+
+## 2026-12-12 — Owner-provided Windows Chrome network audit result
+
+The owner ran the isolated `JOPEY-Piper-Network-Audit-v2` page at `http://127.0.0.1:8765` and supplied the full JSON report. **Owner-reported local audit: PASS** with `status=wav_playing`, `verdict=LOCAL_AUDIT_PASS`, `durationMs=2564`, `unexpectedOrigins=[]`, `blockedByCsp=[]` and `wavBytes=143916`. User agent: Windows NT 10.0 / Chrome 159.0.0.0; capabilities: WASM true, SIMD true, threads false, deviceMemoryGB 8, CPU threads 12, OPFS true.
+
+All 13 recorded requests/events used origin `http://127.0.0.1:8765`: local backend module; ONNX Runtime JS; phonemizer JS; Cori configuration and ONNX model; ONNX SIMD WASM; phonemizer WASM and data; and local favicon. No private chat text or owner authentication used by this test.
+
+**Evidence boundary:** The owner-provided report verifies only the audit page's observed browser resource timings, instrumented fetch attempts and CSP notifications within this single session. It is not a full network packet capture, nor an independent reproduction, nor proof of all runtime paths or all-device isolation. The current report does not independently verify prevention of all possible outbound channels. Further cold-cache, negative-control, low-memory, accessibility and physical other-device runs are pending. Do not lift production gate yet.
