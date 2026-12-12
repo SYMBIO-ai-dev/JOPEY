@@ -10,6 +10,8 @@ const local = path => new URL(path, ROOT).href;
 const voice = 'en_GB-cori-medium';
 let enginePromise;
 let scriptsPromise;
+// Development-only stage telemetry: no spoken text, credentials or model data.
+const stage = name => console.info('[JOPEY Piper local]', name);
 async function localFetch(path, kind) {
   const url = local(path);
   const r = await fetch(url, { mode: 'same-origin', credentials: 'omit', cache: 'force-cache', redirect: 'error' });
@@ -49,22 +51,30 @@ function wav(samples, rate) {
   return new Blob([bytes],{type:'audio/wav'});
 }
 async function createEngine() {
+  stage('01 starting local script loading');
   await scripts();
+  stage('02 local scripts loaded');
   const ort = window.ort;
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = local('vendor/ort/');
+  stage('03 fetching model configuration and ONNX weights');
   const [cfg,model] = await Promise.all([
     localFetch('models/'+voice+'.onnx.json','json'),
     localFetch('models/'+voice+'.onnx','binary')
   ]);
+  stage('04 model files loaded');
   if (!cfg?.phoneme_id_map || !cfg?.espeak?.voice || !cfg?.audio?.sample_rate) throw Error('INVALID_LOCAL_VOICE_CONFIG');
+  stage('05 creating ONNX inference session');
   const session = await ort.InferenceSession.create(model,{executionProviders:['wasm']});
+  stage('06 ONNX session ready');
   let printed=[];
+  stage('07 initializing local phonemizer');
   const phonemizer=await window.createPiperPhonemize({
     print:line=>{try{printed.push(JSON.parse(line));}catch{throw Error('INVALID_PHONEMES');}},
     printErr:()=>{},
     locateFile:name => local('vendor/phonemize/'+name)
   });
+  stage('08 phonemizer ready');
   return {cfg,session,phonemizer,phonemize(text) {
     printed=[];
     const status=phonemizer.callMain(['-l',cfg.espeak.voice,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data']);
@@ -74,9 +84,11 @@ async function createEngine() {
 }
 export async function predict({text,voiceId}) {
   if(voiceId!==voice || typeof text!=='string' || !text.trim() || text.length>3000) throw Error('INVALID_LOCAL_SPEECH_REQUEST');
-  enginePromise ||= createEngine().catch(error=>{enginePromise=null;throw error;});
+  enginePromise ||= createEngine().catch(error=>{stage('engine error: '+(error?.name||'Error')+': '+(error?.message||'unknown'));enginePromise=null;throw error;});
   const {cfg,session,phonemize} = await enginePromise;
+  stage('09 beginning phonemization');
   const ids=phonemize(text.trim());
+  stage('10 phonemization complete');
   if(!ids.length || ids.length>20000) throw Error('INVALID_PHONEME_LENGTH');
   const ort=window.ort;
   const feeds={
@@ -85,7 +97,9 @@ export async function predict({text,voiceId}) {
     scales:new ort.Tensor('float32',Float32Array.of(cfg.inference?.noise_scale??0.667,cfg.inference?.length_scale??1,cfg.inference?.noise_w??0.8),[3])
   };
   if(Object.keys(cfg.speaker_id_map||{}).length)feeds.sid=new ort.Tensor('int64',BigInt64Array.of(0n),[1]);
+  stage('11 running ONNX model');
   const result=await session.run(feeds);
+  stage('12 ONNX inference complete');
   const samples=result.output?.data;
   if(!(samples instanceof Float32Array) || !samples.length)throw Error('INVALID_LOCAL_AUDIO');
   return wav(samples,cfg.audio.sample_rate);
