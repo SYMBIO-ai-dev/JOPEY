@@ -13,7 +13,7 @@ ALLOW=("memory-modes.js","owner-ui-560.js","piper-voice-560.mjs",
        "piper-fallback-560.mjs","piper-local-backend-560.mjs")
 MARKER='function addChatMessage(name,text,kind){'
 CSP=("default-src 'self' data: blob:; connect-src 'self'; "
-     "script-src 'self' 'unsafe-inline' blob:; "
+     "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; "
      "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
      "media-src 'self' blob:; worker-src 'self' blob:; "
      "font-src 'self' data:; frame-src 'none'; object-src 'none'; "
