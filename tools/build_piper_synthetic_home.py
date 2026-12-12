@@ -10,7 +10,8 @@ import shutil
 ROOT=Path(__file__).resolve().parent.parent
 DEST=ROOT/"pilot-local"
 ALLOW=("memory-modes.js","owner-ui-560.js","piper-voice-560.mjs",
-       "piper-fallback-560.mjs","piper-local-backend-560.mjs")
+       "piper-fallback-560.mjs","piper-local-backend-560.mjs",
+       "piper-network-audit.html")
 MARKER='function addChatMessage(name,text,kind){'
 CSP=("default-src 'self' data: blob:; connect-src 'self'; "
      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; "
