@@ -54,7 +54,19 @@ def main():
         print("Chrome test URL:",url)
         print("Use the three synthetic voice buttons on the original JOPEY page.")
         print("Do not sign in or send personal messages. Press Ctrl+C to stop.")
-        webbrowser.open(url)
+        # The owner explicitly selected Google Chrome, never Edge.
+        import os, subprocess
+        candidates=[
+            pathlib.Path(os.environ.get("PROGRAMFILES",r"C:\\Program Files"))/"Google"/"Chrome"/"Application"/"chrome.exe",
+            pathlib.Path(os.environ.get("PROGRAMFILES(X86)",r"C:\\Program Files (x86)"))/"Google"/"Chrome"/"Application"/"chrome.exe",
+            pathlib.Path(os.environ.get("LOCALAPPDATA", ""))/"Google"/"Chrome"/"Application"/"chrome.exe",
+        ]
+        chrome=next((p for p in candidates if p.is_file()),None)
+        if chrome:
+            subprocess.Popen([str(chrome),url])
+        else:
+            print("Chrome installation path not detected. Open this URL manually in Google Chrome:",url)
+        
         try:server.serve_forever()
         except KeyboardInterrupt:print("Local pilot stopped.")
     return 0
