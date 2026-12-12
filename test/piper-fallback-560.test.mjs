@@ -12,3 +12,24 @@ test('late loader cannot play after timeout',async()=>{const wait=deferred();let
 test('manual cancellation suppresses fallback',async()=>{const wait=deferred();let called=0,stopped=0;const c=new PiperFallbackCoordinator({loadBridge:()=>wait.promise,fallback:()=>called++,timeoutMs:50});const p=c.speak('hi');c.stop();wait.resolve(fake({stop:()=>stopped++}));assert.equal((await p).status,'cancelled');assert.equal(called,0);assert.equal(stopped,1);});
 test('playback error callback fails over once',async()=>{let errorCb,called=0;const c=new PiperFallbackCoordinator({loadBridge:async()=>fake({speak:async(_,cb)=>{errorCb=cb.onError;return {status:'playing'};}}),fallback:()=>called++});await c.speak('hi');errorCb(Error('playback'));errorCb(Error('late'));assert.equal(called,1);});
 test('superseded request cannot call fallback',async()=>{const old=deferred();let called=0,iteration=0;const c=new PiperFallbackCoordinator({loadBridge:()=>++iteration===1?old.promise:Promise.resolve(fake()),fallback:()=>called++});const first=c.speak('one');await c.speak('two');old.reject(Error('stale'));assert.equal((await first).status,'cancelled');assert.equal(called,0);});
+
+test('browser timer methods retain the global receiver (Chrome Illegal invocation regression)',async()=>{
+ const nativeSet=globalThis.setTimeout,nativeClear=globalThis.clearTimeout;
+ let nextId=0,started=0,cleared=0;
+ globalThis.setTimeout=function(callback,ms){
+   if(this!==globalThis)throw new TypeError('Illegal invocation');
+   started++;return ++nextId;
+ };
+ globalThis.clearTimeout=function(timer){
+   if(this!==globalThis)throw new TypeError('Illegal invocation');
+   cleared++;
+ };
+ try {
+   const c=new PiperFallbackCoordinator({
+     loadBridge:async()=>fake(),
+     fallback:()=>{throw Error('Unexpected browser fallback')}
+   });
+   assert.equal((await c.speak('Hello')).status,'playing');
+   assert.equal(started,1);assert.equal(cleared,1);
+ } finally {globalThis.setTimeout=nativeSet;globalThis.clearTimeout=nativeClear;}
+});
