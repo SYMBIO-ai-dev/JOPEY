@@ -393,10 +393,10 @@ function speechPhrases(text){
  * Do not distribute to visitors as default until licensing/privacy/performance review.
  */
 const piperPilotEnabled = new URLSearchParams(location.search).get("piperPilot")==="1";
-let piperPilotBridge=null,piperPilotLoader=null,piperSpeechRevision=0;
-function piperIsSpeaking(){return Boolean(piperPilotBridge&&piperPilotBridge.isSpeaking());}
+let piperPilotCoordinator=null,piperPilotCoordinatorLoader=null;
+function piperIsSpeaking(){return Boolean(piperPilotCoordinator?.isSpeaking());}
 function speechIsSpeaking(){return Boolean(window.speechSynthesis?.speaking)||piperIsSpeaking();}
-function cancelPiperPilot(){++piperSpeechRevision;if(piperPilotBridge)piperPilotBridge.stop();}
+function cancelPiperPilot(){piperPilotCoordinator?.stop();}
 function speakSophia(text){
   if(!speechEnabled||!text)return;
   if(!piperPilotEnabled){speakSophiaBrowser(text);return;}
@@ -407,20 +407,28 @@ function speakSophia(text){
   cancelPiperPilot();
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   currentSpokenReply=clean;
-  const revision=piperSpeechRevision;
-  piperPilotLoader ||= import("./piper-voice-560.mjs").then(m=>new m.PiperVoiceBridge());
-  piperPilotLoader.then(bridge=>{
-    if(revision!==piperSpeechRevision||!speechEnabled)return;
-    piperPilotBridge=bridge;
-    return bridge.speak(clean,{
+  piperPilotCoordinatorLoader ||= Promise.all([
+    import("./piper-voice-560.mjs"),
+    import("./piper-fallback-560.mjs")
+  ]).then(([voice,control])=>new control.PiperFallbackCoordinator({
+    loadBridge:()=>new voice.PiperVoiceBridge(),
+    fallback:(_,error)=>{
+      console.warn("Piper unavailable; using browser speech:",error?.message||error);
+      if(speechEnabled)speakSophiaBrowser(text);
+    },
+    timeoutMs:12000
+  }));
+  piperPilotCoordinatorLoader.then(coordinator=>{
+    if(!speechEnabled)return;
+    piperPilotCoordinator=coordinator;
+    return coordinator.speak(clean,{
       onStart:()=>{if(listeningActive)setListeningLabel("Listening — you can interrupt me");},
-      onEnd:()=>{if(revision===piperSpeechRevision){currentSpokenReply="";if(listeningActive)setListeningLabel("Listening — speak whenever you're ready");}},
-      onError:()=>{if(revision===piperSpeechRevision&&speechEnabled)speakSophiaBrowser(text);}
+      onEnd:()=>{if(listeningActive)setListeningLabel("Listening — speak whenever you're ready");currentSpokenReply="";}
     });
   }).catch(error=>{
-    if(revision!==piperSpeechRevision||!speechEnabled)return;
-    console.warn("Experimental Piper unavailable; browser voice fallback:",error?.message||error);
-    speakSophiaBrowser(text);
+    console.warn("Piper pilot modules unavailable:",error?.message||error);
+    if(speechEnabled)speakSophiaBrowser(text);
+    piperPilotCoordinatorLoader=null;
   });
 }
 function speakSophiaBrowser(text){
