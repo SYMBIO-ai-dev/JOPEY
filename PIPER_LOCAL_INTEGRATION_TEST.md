@@ -39,3 +39,17 @@ No release until: exact source/assets + licence manifest checked, same-origin lo
 - Cori medium card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_GB/cori/medium/MODEL_CARD
 - ONNX Runtime Web packaging: https://onnxruntime.ai/docs/tutorials/web/deploy.html
 - @diffusionstudio/piper-wasm build: https://github.com/diffusionstudio/piper-wasm
+
+## 2026-12-12 streamlined ProBook checkpoint
+
+The development branch now includes `tools/run_piper_pilot.py`, which checks existing model/runtime assets, creates the isolated synthetic copy and launches Google Chrome on a random localhost-only port. It does not intentionally launch Edge. It refuses to overwrite an earlier `pilot-local` directory.
+
+**One owner-operated command** from the extracted branch's root directory:
+
+```powershell
+py tools/run_piper_pilot.py
+```
+
+Before running, close the previous port-8765 test server; this new script chooses its own free port. On the first run it may retrieve two pinned npm archives and stage assets from your existing `JOPEY-Piper/voices` folder. The `tools/verify_piper_local.py` check fails closed if any file is missing, modified or unexpectedly listed. No Owner keys, memories or live API calls are required.
+
+**Verification limit:** The Windows launcher and exact pinned binaries have not been executed on the ProBook or in this environment. No successful self-hosted Cori voice or integrated current-homepage speech test is claimed yet. The pilot remains completely local and PR #6 must remain draft.
