@@ -408,17 +408,27 @@ function speakSophia(text){
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   currentSpokenReply=clean;
   const revision=piperSpeechRevision;
-  piperPilotCoordinatorLoader ||= Promise.all([
-    import("./piper-voice-560.mjs"),
-    import("./piper-fallback-560.mjs")
-  ]).then(([voice,control])=>new control.PiperFallbackCoordinator({
-    loadBridge:()=>new voice.PiperVoiceBridge(),
-    fallback:(failedText,error)=>{
-      console.warn("Piper unavailable; using browser speech:",error?.message||error);
-      if(speechEnabled)speakSophiaBrowser(failedText);
-    },
-    timeoutMs:12000
-  }));
+  if(!piperPilotCoordinatorLoader){
+    let timer;
+    const imports=Promise.all([
+      import("./piper-voice-560.mjs"),
+      import("./piper-fallback-560.mjs")
+    ]);
+    const deadline=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error("PIPER_MODULE_TIMEOUT")),12000);
+    });
+    piperPilotCoordinatorLoader=Promise.race([imports,deadline])
+      .then(([voice,control])=>new control.PiperFallbackCoordinator({
+        loadBridge:()=>new voice.PiperVoiceBridge(),
+        fallback:(failedText,error)=>{
+          console.warn("Piper unavailable; using browser speech:",error?.message||error);
+          if(speechEnabled)speakSophiaBrowser(failedText);
+        },
+        timeoutMs:12000
+      }))
+      .catch(error=>{piperPilotCoordinatorLoader=null;throw error;})
+      .finally(()=>clearTimeout(timer));
+  }
   piperPilotCoordinatorLoader.then(coordinator=>{
     if(!speechEnabled||revision!==piperSpeechRevision)return;
     piperPilotCoordinator=coordinator;
