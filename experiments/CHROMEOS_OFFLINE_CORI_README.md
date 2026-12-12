@@ -1,0 +1,11 @@
+# JOPEY ChromeOS Cori voice: offline File API experiment (2026-12-12)
+
+**Status: UNVERIFIED CANDIDATE — no production installation or hosting.**
+
+The owner's original Windows Chrome test passed Cori synthesis, interruption, Stop and the local-network audit with zero observed external origins. Chromebook Chrome 158 / ChromeOS x86_64 passed the capability-only test (WebAssembly, baseline WASM module, Blob, object URLs and audio element; 4 GiB reported memory and 2 logical cores). Chromebook **did not** play Cori yet. Direct ProBook-to-Chromebook HTTP transfer timed out despite both devices having 192.168.68.x addresses. Owner restored ProBook server off, Python firewall rule original profile and Wi-Fi Public; Windows firewall remained on. Do not repeat that path.
+
+A new *local-only* experimental HTML harness has been built separately as `JOPEY-Cori-ChromeOS-Offline-Playback-Candidate.zip`. It uses the user-initiated directory picker (`webkitdirectory`) to read **only the separate copied `piper-local` assets** and Blob object URLs to load vendored JS, wasm, phonemizer data and model in a file-based browser page without ordinary file:// fetch, network configuration or temporary public HTTPS. Synthetic text only, no credentials/memories. Strict CSP blocks remote resources; in-page reporting records fetch attempts and CSP violations. The initial artifact excludes vendor binaries and model; user must copy the already verified ProBook staging folder onto a separate test USB folder. No JOPEY backup files should be selected.
+
+**Verification boundaries:** Node 22 JavaScript syntax check PASSED, archive CRC integrity check PASSED. Independent container Chromium navigation to `file://` was blocked by `ERR_BLOCKED_BY_ADMINISTRATOR`; exact vendor runtime is not available in this environment. No actual ChromeOS synthesis, playback, audio quality, privacy negative-control, offline runtime performance or memory-pressure pass is claimed. Browser-specific Emscripten `locateFile`, ORT `wasmPaths` and Blob script loading still need physical-browser verification. If blocked, do not relax ChromeOS security or change firewall; document limitation and consider a separately approved secured HTTPS test only after privacy/licence/hosting reviews.
+
+Production remains BLOCKED; no JOPEY login, memory, keys, public website or paid infrastructure was touched.

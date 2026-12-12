@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; style-src 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>JOPEY Local Piper — Network Isolation Audit</title>
+<style>body{font:16px system-ui;background:#101827;color:#edf2fa;margin:2rem auto;padding:0 1rem;max-width:750px}button{padding:.6rem;margin:.3rem;background:#263b59;color:white;border:1px solid #809dc7;border-radius:7px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1b2b42;padding:1rem;border-radius:8px}small{color:#c4cfdf}</style></head><body>
+<h1>JOPEY — local Piper network audit</h1>
+<p>Development test only. Uses a fixed synthetic phrase. No sign-in, memories, private conversations or live API. All outgoing executable and data requests are restricted to this page's origin.</p>
+<p><button id="run">Run network audit and synthesize Cori</button><button id="stop">Stop playback</button><button id="export">Save audit report (JSON)</button></p>
+<p id="status" role="status">Ready. Start with the Run button.</p>
+<pre id="report"></pre>
+<small>Play only the synthetic phrase. Network results and device characteristics are displayed locally; export contains no private chat text.</small>
+<script type="module">
+const $=id=>document.getElementById(id);
+let events=[], violations=[], audio=null,objectUrl=null, running=false, lastReport=null, startedAt=0;
+const origin=location.origin;
+const record=(kind, detail)=>{
+  events.push({kind,detail,time_ms:Math.round(performance.now()-startedAt)});
+};
+function sameOrigin(url) {try { return new URL(url,location.href).origin===origin; }catch{return false;}}
+function cleanUrl(url) {try{const u=new URL(url,location.href);return u.origin===origin?u.pathname:'EXTERNAL_ORIGIN:'+u.origin;}catch{return 'INVALID_URL';}}
+const observer=new PerformanceObserver(list=>{
+ for(const e of list.getEntries()){
+   if(e.entryType==='resource')record('resource',{path:cleanUrl(e.name),sameOrigin:sameOrigin(e.name),duration_ms:Math.round(e.duration),size_bytes:e.transferSize||0,initiator:e.initiatorType});
+ }
+});
+observer.observe({type:'resource',buffered:true});
+document.addEventListener('securitypolicyviolation',e=>{
+ const v={directive:e.effectiveDirective,blocked:cleanUrl(e.blockedURI||''),sameOrigin:sameOrigin(e.blockedURI||'')};
+ violations.push(v);record('csp_violation',v);
+});
+const originalFetch=globalThis.fetch;
+globalThis.fetch=function(input,init){
+ const url=typeof input==='string'?input:input?.url||String(input);
+ record('fetch_attempt',{path:cleanUrl(url),sameOrigin:sameOrigin(url)});
+ return originalFetch.call(globalThis,input,init);
+};
+function stopAudio(){
+ audio?.pause();audio=null;
+ if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
+}
+function render(finalStatus){
+ let external=events.filter(e=>['resource','fetch_attempt'].includes(e.kind)&&e.detail.sameOrigin===false);
+ let cspExternal=violations.filter(v=>v.sameOrigin===false);
+ let unique=[...new Set(events.filter(e=>e.kind==='resource').map(e=>e.detail.path))];
+ const t=Math.round(performance.now()-startedAt);
+ lastReport={
+  schema:'JOPEY-Piper-Network-Audit-v1',
+  evidence:'local_browser_observation_not_external_packet_capture',
+  time_ms:t, status:finalStatus,
+  page_origin:origin, browser:navigator.userAgent,
+  capabilities:{wasm:typeof WebAssembly!=='undefined',deviceMemoryGB:navigator.deviceMemory??null,hardwareConcurrency:navigator.hardwareConcurrency??null,opfs:!!navigator.storage?.getDirectory},
+  network:{resourcePaths:unique,externalFetchOrResourceEvents:external,cspViolations:violations,externalCspViolations:cspExternal,requestEvents:events.length},
+  releaseVerdict:finalStatus==='audio_ready' && external.length===0 && cspExternal.length===0?'LOCAL_BROWSER_NETWORK_GATE_PASSED':'NOT_VERIFIED_OR_BLOCKED'
+ };
+ $('status').textContent=lastReport.releaseVerdict;
+ $('report').textContent=JSON.stringify(lastReport,null,2);
+}
+$('run').addEventListener('click',async()=>{
+ if(running)return;
+ running=true;stopAudio();events=[];violations=[];startedAt=performance.now();
+ $('status').textContent='Loading local Cori model and runtime…';$('report').textContent='';
+ try {
+  // Relative imports only. The strict CSP blocks any third-party executable runtime.
+  const mod=await import('./piper-local-backend-560.mjs');
+  record('module_loaded',{path:'piper-local-backend-560.mjs'});
+  const blob=await mod.predict({text:'Hello, this is the local JOPEY Piper privacy test.',voiceId:'en_GB-cori-medium'});
+  if(!(blob instanceof Blob)||blob.size<44)throw Error('No synthesized WAV');
+  objectUrl=URL.createObjectURL(blob);
+  audio=new Audio(objectUrl);
+  await audio.play();
+  record('audio_started',{wav_bytes:blob.size});
+  // Wait two microtasks for queued resource timing / CSP events to be delivered.
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  render('audio_ready');
+ } catch(error){
+  record('error',{name:error?.name||'Error',message:String(error?.message||error).slice(0,180)});
+  render('failed');
+ } finally {running=false;}
+});
+$('stop').addEventListener('click',()=>{stopAudio();$('status').textContent='Stopped';});
+$('export').addEventListener('click',()=>{
+ if(!lastReport){$('status').textContent='Run the audit first';return;}
+ const blob=new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='JOPEY-Piper-local-network-audit.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script></body></html>

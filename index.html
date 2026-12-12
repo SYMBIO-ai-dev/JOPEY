@@ -389,7 +389,60 @@ function speechPhrases(text){
     .replace(/ *\n+ */g, "\n")
     .trim().split(/[.!?]+|\n+/).map(part=>part.replace(/[,;:]+/g, " ").replace(/ +/g, " ").trim()).filter(Boolean);
 }
+/* JOPEY Piper candidate: dormant unless this tab explicitly uses ?piperPilot=1.
+ * Do not distribute to visitors as default until licensing/privacy/performance review.
+ */
+const piperPilotEnabled = new URLSearchParams(location.search).get("piperPilot")==="1";
+let piperPilotCoordinator=null,piperPilotCoordinatorLoader=null,piperSpeechRevision=0;
+function piperIsSpeaking(){return Boolean(piperPilotCoordinator?.isSpeaking());}
+function speechIsSpeaking(){return Boolean(window.speechSynthesis?.speaking)||piperIsSpeaking();}
+function cancelPiperPilot(){++piperSpeechRevision;piperPilotCoordinator?.stop();}
 function speakSophia(text){
+  if(!speechEnabled||!text)return;
+  if(!piperPilotEnabled){speakSophiaBrowser(text);return;}
+  const phrases=speechPhrases(text);
+  if(!phrases.length)return;
+  const clean=phrases.join(" ");
+  if(clean.length>3000){cancelPiperPilot();speakSophiaBrowser(text);return;}
+  cancelPiperPilot();
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  currentSpokenReply=clean;
+  const revision=piperSpeechRevision;
+  if(!piperPilotCoordinatorLoader){
+    let timer;
+    const imports=Promise.all([
+      import("./piper-voice-560.mjs"),
+      import("./piper-fallback-560.mjs")
+    ]);
+    const deadline=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error("PIPER_MODULE_TIMEOUT")),12000);
+    });
+    piperPilotCoordinatorLoader=Promise.race([imports,deadline])
+      .then(([voice,control])=>new control.PiperFallbackCoordinator({
+        loadBridge:()=>new voice.PiperVoiceBridge(),
+        fallback:(failedText,error)=>{
+          console.warn("Piper unavailable; using browser speech:",error?.message||error);
+          if(speechEnabled)speakSophiaBrowser(failedText);
+        },
+        timeoutMs:12000
+      }))
+      .catch(error=>{piperPilotCoordinatorLoader=null;throw error;})
+      .finally(()=>clearTimeout(timer));
+  }
+  piperPilotCoordinatorLoader.then(coordinator=>{
+    if(!speechEnabled||revision!==piperSpeechRevision)return;
+    piperPilotCoordinator=coordinator;
+    return coordinator.speak(clean,{
+      onStart:()=>{if(listeningActive)setListeningLabel("Listening — you can interrupt me");},
+      onEnd:()=>{if(listeningActive)setListeningLabel("Listening — speak whenever you're ready");currentSpokenReply="";}
+    });
+  }).catch(error=>{
+    console.warn("Piper pilot modules unavailable:",error?.message||error);
+    if(speechEnabled&&revision===piperSpeechRevision)speakSophiaBrowser(text);
+    piperPilotCoordinatorLoader=null;
+  });
+}
+function speakSophiaBrowser(text){
   if(!speechEnabled||!("speechSynthesis" in window)||!text)return;
   const phrases=speechPhrases(text);
   if(!phrases.length)return;
@@ -427,6 +480,7 @@ function looksLikeSophiaEcho(transcript){
   return matching/heard.length>=0.78;
 }
 function stopSophiaSpeech(){
+  cancelPiperPilot();
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   currentSpokenReply="";
 }
@@ -471,9 +525,9 @@ function startListening(){
       transcript=transcript.trim();
       // Stop JOPEY as soon as the browser recognises words that do not sound
       // like her own current reply; wait for the final transcript before sending.
-      if(interim&&window.speechSynthesis&&window.speechSynthesis.speaking&&!looksLikeSophiaEcho(interim))stopSophiaSpeech();
+      if(interim&&speechIsSpeaking()&&!looksLikeSophiaEcho(interim))stopSophiaSpeech();
       if(!transcript||looksLikeSophiaEcho(transcript))return;
-      if(window.speechSynthesis&&window.speechSynthesis.speaking)stopSophiaSpeech();
+      if(speechIsSpeaking())stopSophiaSpeech();
       input.value=transcript;
       if(isMobileDevice())input.blur();
       if(speechRecognition){try{speechRecognition.stop();}catch{}}
@@ -520,7 +574,7 @@ if(!("speechSynthesis" in window)){
     voiceToggle.textContent=speechEnabled?"Voice: On":"Voice: Off";
     voiceToggle.setAttribute("aria-pressed",String(speechEnabled));
     if(speechEnabled)speakSophia("Hello. It's lovely to speak with you.");
-    else window.speechSynthesis.cancel();
+    else stopSophiaSpeech();
   });
 }
 
