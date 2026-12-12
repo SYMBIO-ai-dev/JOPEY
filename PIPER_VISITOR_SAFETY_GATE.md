@@ -51,3 +51,11 @@ Owner directly confirmed the following against the isolated original JOPEY homep
 Earlier Chrome `Illegal invocation` came from calling unbound `setTimeout` / `clearTimeout` functions as coordinator object methods. The corrected wrappers use `globalThis.setTimeout` and `globalThis.clearTimeout`. Owner's original root file had been patched, but the served `pilot-local/piper-fallback-560.mjs` remained older until direct correction with backup. The current GitHub draft has the corrected coordinator and regression test.
 
 **Evidence scope:** user-observed Windows 11 / Google Chrome browser playback in local synthetic replica; no independently captured browser trace or original owner's private data. Do not claim live chat API integration, external-network isolation, Chromebook/Android/iOS compatibility, final licence clearance, public CDN independence, or production readiness. No live production deployment or memory changes made.
+
+## 2026-12-12 — Network isolation test preparation, not yet a browser pass
+
+- Added `piper-network-audit.html` in the draft branch and packaged it into the synthetic-homepage builder. The page exercises a fixed synthetic phrase, records browser resource paths, same-origin checks, CSP violations and capability metadata, and exports a local JSON result. No credentials, original memories or private conversation text are needed.
+- Independent offline review confirmed that `piper-local-backend-560.mjs` uses relative same-origin URLs with `fetch` credentials omitted and no direct external JS imports; fixed npm runtime versions and local file hashes remain part of the staging manifest.
+- A standalone audit ZIP was created with a strict CSP; JavaScript module syntax validation and ZIP integrity verification succeeded. **The attempted independent headless Chromium localhost run was blocked by `ERR_BLOCKED_BY_ADMINISTRATOR`, so no actual browser network-isolation pass is claimed.**
+- Windows Chrome owner-observed Cori speech, interruption and stop passed earlier. Browser request capture remains pending. Physical Chromebook, Android Chrome, iOS Safari and Firefox compatibility remain untested; emulators alone will not clear device acceptance.
+- No production merge or activation; zero new paid infrastructure.
