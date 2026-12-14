@@ -1,3 +1,5 @@
+> For the current local-folder candidate and model selection, see [CORI_REVIEW.md](CORI_REVIEW.md). These earlier instructions describe the loopback pilot.
+
 # JOPEY Piper — isolated Windows 11 Chrome integration pilot
 
 **Status: Development only. Do not merge PR #6 or enable Piper for visitors yet.** Original jopey.uk, chat APIs, owner controls, memories, keys and Workers stay untouched.

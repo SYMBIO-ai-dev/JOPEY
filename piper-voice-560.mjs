@@ -4,7 +4,7 @@
  */
 export class PiperVoiceBridge {
   constructor({
-    loadEngine = () => import('./piper-local-backend-560.mjs'),
+    loadEngine = () => import('./cori-isolated.mjs'),
     AudioCtor = globalThis.Audio,
     URLApi = globalThis.URL,
     voiceId = 'en_GB-cori-medium',
@@ -33,6 +33,8 @@ export class PiperVoiceBridge {
     }
   }
   stop() {
+    this.pending?.abort();
+    this.pending=null;
     ++this.generation;
     this.busy = false;
     this._release();
@@ -48,7 +50,9 @@ export class PiperVoiceBridge {
       const engine = await this.loadEngine();
       if (!active()) return { status: 'cancelled' };
       if (typeof engine?.predict !== 'function') throw new Error('PIPER_PREDICT_UNAVAILABLE');
-      const blob = await engine.predict({ text, voiceId: this.voiceId });
+      this.pending=new AbortController();
+      const blob = await engine.predict({ text, voiceId: this.voiceId, signal:this.pending.signal });
+      if(active())this.pending=null;
       if (!active()) return { status: 'cancelled' };
       if (!(blob instanceof Blob) || blob.size < 44) throw new Error('INVALID_PIPER_AUDIO');
       this.audioUrl = this.URLApi.createObjectURL(blob);

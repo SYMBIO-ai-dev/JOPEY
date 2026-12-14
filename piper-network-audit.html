@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; style-src 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; frame-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; style-src 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>JOPEY Local Piper — Network Isolation Audit</title>
 <style>body{font:16px system-ui;background:#101827;color:#edf2fa;margin:2rem auto;padding:0 1rem;max-width:750px}button{padding:.6rem;margin:.3rem;background:#263b59;color:white;border:1px solid #809dc7;border-radius:7px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1b2b42;padding:1rem;border-radius:8px}small{color:#c4cfdf}</style></head><body>
 <h1>JOPEY — local Piper network audit</h1>
@@ -61,8 +61,8 @@ $('run').addEventListener('click',async()=>{
  $('status').textContent='Loading local Cori model and runtime…';$('report').textContent='';
  try {
   // Relative imports only. The strict CSP blocks any third-party executable runtime.
-  const mod=await import('./piper-local-backend-560.mjs');
-  record('module_loaded',{path:'piper-local-backend-560.mjs'});
+  const mod=await import('./cori-isolated.mjs');
+  record('module_loaded',{path:'cori-isolated.mjs'});
   const blob=await mod.predict({text:'Hello, this is the local JOPEY Piper privacy test.',voiceId:'en_GB-cori-medium'});
   if(!(blob instanceof Blob)||blob.size<44)throw Error('No synthesized WAV');
   objectUrl=URL.createObjectURL(blob);

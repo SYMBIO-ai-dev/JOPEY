@@ -44,12 +44,12 @@
       "bytes": 18077249
     },
     "models/en_GB-cori-medium.onnx": {
-      "sha256": "1899f98e5fb8310154f3c2973f4b8a929ba7245e722b3d3a85680b833d95f10d",
-      "bytes": 63531379
+      "sha256": "2e0a55e140de672aa19b182602b407607bd2e6c35fc6020c0b1516053c02e995",
+      "bytes": 63221984
     },
     "models/en_GB-cori-medium.onnx.json": {
-      "sha256": "e262c16d7f192f69d4edd6b4ef8a5915379e67495fcc402f1ab15eeb33da3d36",
-      "bytes": 4966
+      "sha256": "7204f5ead17759278419129290e51ebb414f09f7ac6cd0e567532592956bbbac",
+      "bytes": 6354
     }
   }
 }

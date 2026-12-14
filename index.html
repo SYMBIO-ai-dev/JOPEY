@@ -405,11 +405,15 @@ function speechPhrases(text){
     .replace(/ *\n+ */g, "\n")
     .trim().split(/[.!?]+|\n+/).map(part=>part.replace(/[,;:]+/g, " ").replace(/ +/g, " ").trim()).filter(Boolean);
 }
-/* JOPEY Piper candidate: dormant unless this tab explicitly uses ?piperPilot=1.
+/* Private loopback test or explicit ?cori=local with user-provided files.
  * Do not distribute to visitors as default until licensing/privacy/performance review.
  */
 // Private loopback pilot only. Unknown or constrained devices retain native speech.
-const privateVoiceTest = location.hostname==="127.0.0.1" && new URLSearchParams(location.search).get("piperPilot")==="1";
+const voiceParams=new URLSearchParams(location.search);
+const folderVoice=(location.origin==="https://jopey.uk" || location.hostname==="127.0.0.1") &&
+  voiceParams.get("cori")==="local";
+const privateVoiceTest=folderVoice || (location.hostname==="127.0.0.1" && voiceParams.get("piperPilot")==="1");
+let folderEngine=null;
 const piperPilotEnabled = privateVoiceTest &&
   !/CrOS|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) &&
   !navigator.userAgentData?.mobile && navigator.deviceMemory>=8 &&
@@ -422,7 +426,11 @@ function speechIsSpeaking(){return Boolean(window.speechSynthesis?.speaking)||pi
 function cancelPiperPilot(){++piperSpeechRevision;piperPilotCoordinator?.stop();}
 function speakSophia(text){
   if(!speechEnabled||!text)return;
-  if(!piperPilotEnabled){speakSophiaBrowser(text);return;}
+  if(privateVoiceTest && (text.includes("[[SOPHIA_MEMORY:") || text.startsWith("Would you like me to save this in your personal memories?"))){
+    stopSophiaSpeech();
+    return;
+  }
+  if(!piperPilotEnabled || (folderVoice && !folderEngine)){speakSophiaBrowser(text);return;}
   const phrases=speechPhrases(text);
   if(!phrases.length)return;
   const clean=phrases.join(" ");
@@ -442,7 +450,7 @@ function speakSophia(text){
     });
     piperPilotCoordinatorLoader=Promise.race([imports,deadline])
       .then(([voice,control])=>new control.PiperFallbackCoordinator({
-        loadBridge:()=>new voice.PiperVoiceBridge(),
+        loadBridge:()=>new voice.PiperVoiceBridge(folderVoice?{loadEngine:()=>folderEngine}:{}),
         fallback:(failedText,error)=>{
           console.warn("Piper unavailable; using browser speech:",error?.name||"Error");
           if(speechEnabled)speakSophiaBrowser(failedText);
@@ -595,6 +603,47 @@ if(!("speechSynthesis" in window)){
 }else{
   preferredSpeechVoice=chooseSpeechVoice();
   window.speechSynthesis.addEventListener("voiceschanged",()=>{preferredSpeechVoice=chooseSpeechVoice();});
+  // Optional owner-supplied assets. Never request a folder on page load.
+  if(folderVoice && piperPilotEnabled && "webkitdirectory" in document.createElement("input")){
+    const choose=document.createElement("button");
+    choose.type="button";
+    choose.className="soft-button";
+    choose.textContent="Choose CORI folder";
+    choose.title="Select only your piper-local folder. Files stay in this tab.";
+    voiceToggle.after(choose);
+    choose.onclick=()=>{
+      if(folderEngine){
+        stopSophiaSpeech();
+        folderEngine.release();
+        folderEngine=null;
+        choose.textContent="Choose CORI folder";
+        setListeningLabel("CORI disconnected.");
+        return;
+      }
+      const input=document.createElement("input");
+      input.type="file";
+      input.webkitdirectory=true;
+      input.onchange=async()=>{
+        choose.disabled=true;
+        try{
+          const engine=await import("./cori-isolated.mjs");
+          await engine.selectFiles([...input.files]);
+          stopSophiaSpeech();
+          folderEngine=engine;
+          choose.textContent="Disconnect CORI";
+          setListeningLabel("CORI verified. Use Voice to hear replies.");
+        }catch{
+          setListeningLabel("Folder did not match the verified CORI files. Local browser voice or text will be used.");
+        }finally{input.value="";choose.disabled=false;}
+      };
+      input.click();
+    };
+    window.addEventListener("pagehide",()=>{
+      folderEngine?.release();
+      folderEngine=null;
+      choose.textContent="Choose CORI folder";
+    });
+  }
   voiceToggle.addEventListener("click",()=>{
     speechEnabled=!speechEnabled;
     voiceToggle.textContent=speechEnabled?"Voice: On":"Voice: Off";

@@ -56,7 +56,7 @@ def main():
     lock=json.loads((HERE/"tools"/"cori-lock.json").read_text(encoding="utf-8"))
     for path in models:
         if sha(path.read_bytes())!=lock["assets"]["models/"+path.name]["sha256"]:
-            raise RuntimeError("Existing Cori files differ from the tested v1.0.0 pair. Keep originals unchanged.")
+            raise RuntimeError("Existing Cori files differ from the tested ProBook pair. Keep originals unchanged.")
     hashes={}
     provenance=[]
     try:

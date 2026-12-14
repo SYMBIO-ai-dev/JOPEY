@@ -1,33 +1,15 @@
-> Current review and release decision in [CORI_REVIEW.md](CORI_REVIEW.md). Earlier observations below are historical.
+# CORI dependency review · 14 December 2026
 
-# JOPEY Piper browser pilot — third-party components and release notices
+The [current candidate](CORI_REVIEW.md) reads previously obtained local assets. This avoids JOPEY serving third-party binaries. These notes are an audit record, not a complete redistribution bundle.
 
-**Development inventory, not a production licence certification.** Nothing in this document authorises activation of the live public website.
+## Voice and credits
 
-## Browser components
+British English CORI uses recordings by Cori Samuel for LibriVox. The [selected model card](https://huggingface.co/rhasspy/piper-voices/blob/58a8b9408e89ae616f72cdef2df05ebce43aa58d/en/en_GB/cori/medium/MODEL_CARD) credits the [Hi-Fi Multi-Speaker English TTS Dataset](https://www.openslr.org/109/) by NVIDIA Corporation, Bakhturina, Lavrukhin, Ginsburg and Zhang, Interspeech 2021, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The upstream training used resampled, merged reader 92 recordings and British phonemization. JOPEY made no changes to weights or configuration. Retain credit, links, required notices and change history. No endorsement is implied. The [earlier model](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_GB/cori/medium/MODEL_CARD) describes a public-domain LibriVox dataset and Bryce Beattie's training. Both repository snapshots declare MIT metadata. Preserve the applicable copyright and MIT text and confirm scope for the exact weights before hosting. Dataset terms alone do not settle that question.
 
-| Component | Version/identifier | Source | Licence / condition |
-|---|---|---|---|
-| JOPEY voice adapter and coordinator | Source in this branch | Original JOPEY project | Owner project licence |
-| ONNX Runtime Web | **1.17.3** fixed npm package | https://www.npmjs.com/package/onnxruntime-web/v/1.17.3 | MIT; include required notice for redistribution. |
-| Piper phonemizer WASM | **@diffusionstudio/piper-wasm 1.0.0** fixed npm package | https://github.com/diffusion-studio/piper-wasm | Npm package says MIT, but the embedded **espeak-ng and dependent code** have potentially additional GPL obligations; perform full component licence/SBOM audit before public redistribution. |
-| British English voice | **en_GB-cori-medium** | https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_GB/cori/medium | Exact MODEL_CARD identifies LibriVox recordings and public-domain dataset. Credit Cori Samuel, voice reader, where appropriate. The repository-level MIT metadata and voice training information are separate; preserve the exact pinned model card and check obligations before publication. |
-| Existing Chrome speech | OS/browser supplied | User's browser | Fallback; no model redistribution by JOPEY. |
+## Runtime
 
-## Integrity and privacy requirements
-
-1. Never execute a CDN import, dynamically fetch code from an external URL or request a voice model from another origin. The candidate's `piper-local-backend-560.mjs` uses same-origin paths only.
-2. Produce an `ASSET_HASHES.json` manifest on the ProBook using `tools/prepare_piper_local.py`; capture SHA-512 SRI of npm tarballs and SHA-256 of every staged file. Do not equate package-integrity verification with a completed licence audit or proof of runtime safety.
-3. Collect full vendor notices for npm runtime, native libraries included in WASM, espeak-ng-data, the phonemizer and Cori model. Resolve all copyleft obligations before releasing voice assets to the public.
-4. Run the synthetic test with a strict, local-only `connect-src 'self'` CSP and inspect Chrome DevTools Network for external connections. Fail the release if any runtime tries to contact a third-party endpoint.
-5. The host's original `index.html` and Owner Sign In/Out must remain untouched in production until pilot acceptance. The development harness accepts synthetic text only.
-6. If local assets or browser capabilities fail, the existing native browser speech must take over; ordinary text chat must continue. Do not retry indefinitely.
-7. Current origin assets are absent from GitHub (too large/unsigned until staged). **Do not merge draft PR #6**.
-
-## Licensing caution
-
-The voice model card's **public-domain LibriVox recording source** does not mean the whole combined JavaScript/WASM/Piper voice distribution can be described as public domain. In particular, review embedded third-party dependencies and any model-specific permission/attribution terms individually.
-
-## User constraints
-
-Existing Cloudflare Free-plan resources only; zero new paid services; no production Worker, secrets, database, nine memories, Manual mode or design changes; rollback and release gate required.
+* ONNX Runtime Web 1.17.3. Retrieved Microsoft [MIT licence](https://raw.githubusercontent.com/microsoft/onnxruntime/v1.17.3/LICENSE) SHA-256 2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c and [third-party notices](https://raw.githubusercontent.com/microsoft/onnxruntime/v1.17.3/ThirdPartyNotices.txt) SHA-256 4f9e2bb7b4b407d710a68168615bbc6f70e3d7cc8ba9410fb6c65d92fa71accf. Supply the texts with any future distribution and check Web-specific dependencies. No claim that these two documents alone cover every bundled component.
+* @diffusionstudio/piper-wasm 1.0.0 npm gitHead [69522c83](https://github.com/diffusion-studio/piper-wasm/tree/69522c832bd52d7c16389e9a8aee568065027689) matched all three vendor Git blobs and the README. npm declares MIT. That commit has prebuilt files and a recipe, with no source submodules. The [recipe](https://github.com/diffusion-studio/piper-wasm/blob/69522c832bd52d7c16389e9a8aee568065027689/README.md) uses Debian 11.3, Emscripten 3.1.47, a wchar.h modification, separately generated language data, CMake, source edits and an interrupted build workaround. It shallow-clones mutable heads.
+* Historical candidates include [wide-video/piper-phonemize cfff8e52](https://github.com/wide-video/piper-phonemize/blob/cfff8e52ebaea37c7e953ae2d06b174acb827ac4/CMakeLists.txt), whose external eSpeak build references [0f65aa30](https://github.com/rhasspy/espeak-ng/tree/0f65aa301e0d6bae5e172cc74197d32a6182200f), and [8593723f](https://github.com/rhasspy/espeak-ng/tree/8593723f10cfd9befd50de447f14bf0a9d2a14a4), the separate data repository head found through June 2024. These are leads. The wrapper tree cannot prove the actual native build inputs.
+* [eSpeak NG GPLv3](https://github.com/rhasspy/espeak-ng/blob/master/COPYING) sections 1, 5 and 6 require review of the covered work, modifications, terms and corresponding source. For web distribution plan equivalent no-extra-charge source access alongside binaries, with exact data sources, scripts, patches, attribution and licence texts. Do not treat upstream links alone as matching source. Check language data notices separately.
+* Free alternative for hosting is a fresh source build with pinned dependencies, documented patches, complete source and reproducible asset hashes, followed by validation with the same ProBook voice. Do not infer equivalence to the npm binary. The implemented local-folder alternative needs no public binary host, subscription or new credential.

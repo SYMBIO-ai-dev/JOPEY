@@ -11,13 +11,13 @@ ROOT=Path(__file__).resolve().parent.parent
 DEST=ROOT/"pilot-local"
 ALLOW=("memory-modes.js","owner-ui-560.js","piper-voice-560.mjs",
        "piper-fallback-560.mjs","piper-local-backend-560.mjs",
-       "piper-network-audit.html")
+       "piper-network-audit.html","cori-isolated.mjs")
 MARKER='function addChatMessage(name,text,kind){'
 CSP=("default-src 'self' data: blob:; connect-src 'self'; "
      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; "
      "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
      "media-src 'self' blob:; worker-src 'self' blob:; "
-     "font-src 'self' data:; frame-src 'none'; object-src 'none'; "
+     "font-src 'self' data:; frame-src 'self'; object-src 'none'; "
      "form-action 'none'; base-uri 'none'")
 TEST_HOOK = """
 // Local-only synthetic conversation test. Never present in JOPEY production.
@@ -27,6 +27,18 @@ if(location.hostname==='127.0.0.1'&&location.search.includes('piperPilot=1')){
       if(typeof text!=='string'||text.length>1000)throw Error('SYNTHETIC_TEXT_REQUIRED');
       if(!speechEnabled){speechEnabled=true;voiceToggle.textContent='Voice: On';voiceToggle.setAttribute('aria-pressed','true');}
       addChatMessage('JOPEY',text,'sophia');
+    },
+    welcome(){renderWelcome();},
+    async sampleTurn(){
+      const savedFetch=window.fetch;
+      const previous={ready,turnstileToken};
+      ready=true; turnstileToken='synthetic';
+      input.value='Synthetic local check';
+      window.fetch=(url,opts)=>String(url)===WORKER_URL
+        ? Promise.resolve(Response.json({response:"Your answer is forty two. [[SOPHIA_MEMORY:canary]]"}))
+        : savedFetch(url,opts);
+      try{await sendMessage();}
+      finally{window.fetch=savedFetch;ready=previous.ready;turnstileToken=previous.turnstileToken;}
     },
     speaking(){return speechIsSpeaking();},
     stop(){stopSophiaSpeech();},
