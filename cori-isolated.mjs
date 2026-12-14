@@ -137,7 +137,7 @@ export function release(){
   if(active)shutdown(active);
   selected=null;
 }
-export async function selectFiles(list){
+export async function selectFiles(list,current=()=>true){
   const candidate=new Map();
   for(const file of list){
     const path=file.webkitRelativePath.split('/').slice(1).join('/');
@@ -146,7 +146,11 @@ export async function selectFiles(list){
     candidate.set(path,file);
   }
   if(candidate.size!==Object.keys(pins).length)throw Error('INCOMPLETE');
-  for(const [path,file] of candidate)await check(await file.arrayBuffer(),pins[path]);
+  for(const [path,file] of candidate){
+    if(!current())throw Error('CANCELLED');
+    await check(await file.arrayBuffer(),pins[path]);
+  }
+  if(!current())throw Error('CANCELLED');
   release();
   selected=candidate;
 }

@@ -1,6 +1,6 @@
 """Chromium test of the exact candidate with a simulated HTTPS origin. All requests intercepted."""
 from pathlib import Path
-import os, tempfile, shutil
+import os
 from playwright.sync_api import sync_playwright
 def until(expr):
  for i in range(160):
@@ -38,17 +38,24 @@ with sync_playwright() as pw:
    p.locator('button',has_text='Choose CORI folder').evaluate('el=>el.click()')
   picker.value.set_files(Path(directory).resolve(),timeout=5000)
   until("!Array.from(document.querySelectorAll('button')).some(b=>b.textContent.includes('CORI') && b.disabled)")
- with tempfile.TemporaryDirectory() as tmp:
-  clone=Path(tmp)/'piper-local'
-  shutil.copytree('piper-local',clone)
-  cfg=next((clone/'models').glob('*.json'))
-  raw=cfg.read_bytes()
-  cfg.write_bytes(bytes([raw[0]^1])+raw[1:])
-  choose(clone)
+ # Simulate leaving during verification, including the very last file.
+ p.evaluate("""()=>{const read=File.prototype.arrayBuffer;
+ File.prototype.arrayBuffer=async function(){
+   const buf=await read.call(this);
+   const n=++window.reads;
+   if(n===window.leaveAt)window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+   if(n===window.damageAt)new Uint8Array(buf)[0]^=1;
+   return buf;
+ }}""")
+ for leave,damage in [(1,0),(8,0),(0,8)]:
+  p.evaluate("([leave,damage])=>{window.reads=0;window.leaveAt=leave;window.damageAt=damage}",[leave,damage])
+  choose('piper-local')
+  until("reads===8" if not leave else "reads===leaveAt")
+  p.wait_for_timeout(250)
   assert p.locator('button',has_text='Choose CORI folder').count()
+  assert p.evaluate('reads')==(leave or damage)
   assert not p.workers
- choose('old')
- assert p.locator('button',has_text='Choose CORI folder').count()
+ p.evaluate('window.damageAt=0;window.reads=0')
  choose('piper-local')
  until("document.body.textContent.includes('Disconnect CORI')")
  p.evaluate("document.querySelector('#voiceToggle').click()")
@@ -65,5 +72,5 @@ with sync_playwright() as pw:
  assert p.evaluate("plays[0].paused && !document.querySelector('iframe[sandbox]')")
  assert all(u in [origin+n for n in ['cori-isolated.mjs','piper-voice-560.mjs','piper-fallback-560.mjs']] for u in seen),seen
  assert not errors,errors
- print('PASS isolated HTTPS, opt-in, wrong folder, verified folder, playback, blocked network, disconnect',seen)
+ print('PASS isolated HTTPS, opt-in, navigation cancellation, tamper rejection, verified folder, playback, blocked network, disconnect',seen)
  b.close()

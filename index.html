@@ -611,6 +611,7 @@ if(!("speechSynthesis" in window)){
     choose.textContent="Choose CORI folder";
     choose.title="Select only your piper-local folder. Files stay in this tab.";
     voiceToggle.after(choose);
+    let folderRevision=0;
     choose.onclick=()=>{
       if(folderEngine){
         stopSophiaSpeech();
@@ -620,25 +621,33 @@ if(!("speechSynthesis" in window)){
         setListeningLabel("CORI disconnected.");
         return;
       }
+      const revision=++folderRevision;
       const input=document.createElement("input");
       input.type="file";
       input.webkitdirectory=true;
       input.onchange=async()=>{
+        if(revision!==folderRevision){input.value="";return;}
         choose.disabled=true;
         try{
           const engine=await import("./cori-isolated.mjs");
-          await engine.selectFiles([...input.files]);
+          if(revision!==folderRevision)return;
+          await engine.selectFiles([...input.files],()=>revision===folderRevision);
+          if(revision!==folderRevision)return;
           stopSophiaSpeech();
           folderEngine=engine;
           choose.textContent="Disconnect CORI";
           setListeningLabel("CORI verified. Use Voice to hear replies.");
         }catch{
+          if(revision!==folderRevision)return;
           setListeningLabel("Folder did not match the verified CORI files. Local browser voice or text will be used.");
-        }finally{input.value="";choose.disabled=false;}
+        }finally{input.value="";if(revision===folderRevision)choose.disabled=false;}
       };
       input.click();
     };
     window.addEventListener("pagehide",()=>{
+      ++folderRevision;
+      if(folderEngine || choose.disabled)setListeningLabel("CORI disconnected.");
+      choose.disabled=false;
       folderEngine?.release();
       folderEngine=null;
       choose.textContent="Choose CORI folder";
