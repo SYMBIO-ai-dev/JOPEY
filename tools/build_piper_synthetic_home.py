@@ -28,6 +28,7 @@ if(location.hostname==='127.0.0.1'&&location.search.includes('piperPilot=1')){
       if(!speechEnabled){speechEnabled=true;voiceToggle.textContent='Voice: On';voiceToggle.setAttribute('aria-pressed','true');}
       addChatMessage('JOPEY',text,'sophia');
     },
+    speaking(){return speechIsSpeaking();},
     stop(){stopSophiaSpeech();},
     disable(){speechEnabled=false;stopSophiaSpeech();voiceToggle.textContent='Voice: Off';voiceToggle.setAttribute('aria-pressed','false');}
   };
@@ -68,6 +69,9 @@ def build():
         raise SystemExit("Exact original homepage anchors have changed; stopped safely.")
     if 'get("piperPilot")==="1"' not in src:
         raise SystemExit("Pilot-gated Piper integration absent; refusing to build.")
+    import re
+    src,count=re.subn(r'<script src="https://(?:challenges.cloudflare.com/turnstile/|jopey.uk/development-journal)[^>]*></script>', '',src)
+    if count!=2:raise SystemExit("Unexpected external script inventory")
     DEST.mkdir()
     try:
         page=src.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + CSP + '">', 1)
@@ -79,6 +83,8 @@ def build():
             if not p.is_file():raise FileNotFoundError(name)
             shutil.copy2(p,DEST/name)
         if (ROOT/"piper-local").is_dir():
+            import verify_piper_local as verifier
+            verifier.main()
             shutil.copytree(ROOT/"piper-local",DEST/"piper-local")
         sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
         inventory={p.relative_to(DEST).as_posix():sha(p)

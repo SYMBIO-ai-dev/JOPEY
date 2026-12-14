@@ -1,3 +1,5 @@
+> Current review and release decision in [CORI_REVIEW.md](CORI_REVIEW.md). Earlier observations below are historical.
+
 # JOPEY Piper browser pilot — third-party components and release notices
 
 **Development inventory, not a production licence certification.** Nothing in this document authorises activation of the live public website.
@@ -8,8 +10,8 @@
 |---|---|---|---|
 | JOPEY voice adapter and coordinator | Source in this branch | Original JOPEY project | Owner project licence |
 | ONNX Runtime Web | **1.17.3** fixed npm package | https://www.npmjs.com/package/onnxruntime-web/v/1.17.3 | MIT; include required notice for redistribution. |
-| Piper phonemizer WASM | **@diffusionstudio/piper-wasm 1.0.0** fixed npm package | https://github.com/diffusionstudio/piper-wasm | Npm package says MIT, but the embedded **espeak-ng and dependent code** have potentially additional GPL obligations; perform full component licence/SBOM audit before public redistribution. |
-| British English voice | **en_GB-cori-medium** | https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/cori/medium | Exact MODEL_CARD identifies LibriVox recordings and public-domain dataset. Credit Cori Samuel, voice reader, where appropriate. The repository-level MIT metadata and voice training information are separate; preserve the exact pinned model card and check obligations before publication. |
+| Piper phonemizer WASM | **@diffusionstudio/piper-wasm 1.0.0** fixed npm package | https://github.com/diffusion-studio/piper-wasm | Npm package says MIT, but the embedded **espeak-ng and dependent code** have potentially additional GPL obligations; perform full component licence/SBOM audit before public redistribution. |
+| British English voice | **en_GB-cori-medium** | https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_GB/cori/medium | Exact MODEL_CARD identifies LibriVox recordings and public-domain dataset. Credit Cori Samuel, voice reader, where appropriate. The repository-level MIT metadata and voice training information are separate; preserve the exact pinned model card and check obligations before publication. |
 | Existing Chrome speech | OS/browser supplied | User's browser | Fallback; no model redistribution by JOPEY. |
 
 ## Integrity and privacy requirements

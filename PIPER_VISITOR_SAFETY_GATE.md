@@ -1,3 +1,5 @@
+> Current review and release decision in [CORI_REVIEW.md](CORI_REVIEW.md). Earlier observations below are historical.
+
 # JOPEY Piper browser voice: privacy, licence, compatibility and failover gate
 Date: 2026-12-12. Status: **PRODUCTION BLOCKED** (draft pull request #6, not merged).
 

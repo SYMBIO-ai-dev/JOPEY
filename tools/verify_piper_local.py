@@ -26,6 +26,13 @@ def main():
     data=json.loads(MANIFEST.read_text(encoding="utf-8"))
     if data.get("schema")!="JOPEY-Piper-Pilot-Assets-v1" or data.get("voice")!="en_GB-cori-medium":
         raise RuntimeError("Wrong or unsupported manifest.")
+    locked=json.loads((ROOT/"tools"/"cori-lock.json").read_text(encoding="utf-8"))
+    if data!=locked:
+        raise RuntimeError("Runtime differs from the reviewed Cori v1.0.0 pilot lock.")
+    if ASSETS.is_symlink() or any(f.is_symlink() for f in ASSETS.rglob("*")):
+        raise RuntimeError("Linked pilot asset refused.")
+    if {f.relative_to(ASSETS).as_posix() for f in ASSETS.rglob("*") if f.is_file()}!=REQUIRED|{MANIFEST.name}:
+        raise RuntimeError("Unexpected pilot file inventory.")
     assets=data.get("assets")
     if not isinstance(assets,dict) or set(assets)!=REQUIRED:
         raise RuntimeError("Missing or unexpected staged runtime files.")

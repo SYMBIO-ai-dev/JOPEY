@@ -24,10 +24,16 @@ PKGS = {
         "build/piper_phonemize.data": "vendor/phonemize/piper_phonemize.data",
     })
 }
+class RegistryOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        if urlparse(newurl).netloc!="registry.npmjs.org" or urlparse(newurl).scheme!="https":
+            raise RuntimeError("Off-registry redirect refused")
+        return super().redirect_request(req,fp,code,msg,headers,newurl)
+
 def fetch(url):
     # Accept npm registry redirects only when they remain HTTPS on the registry.
     # Failing closed avoids silently retrieving an executable package elsewhere.
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"JOPEY-Piper-Offline-Pilot/1"}), timeout=45) as r:
+    with urllib.request.build_opener(RegistryOnly).open(urllib.request.Request(url, headers={"User-Agent":"JOPEY-Piper-Offline-Pilot/1"}), timeout=45) as r:
         final=urlparse(r.geturl())
         if final.scheme != "https" or final.hostname != "registry.npmjs.org":
             raise RuntimeError("Unexpected npm response origin: " + final.hostname.__str__())
@@ -47,6 +53,10 @@ def main():
     cfg=json.loads(models[1].read_text(encoding="utf-8"))
     if not (isinstance(cfg.get("phoneme_id_map"),dict) and cfg.get("espeak",{}).get("voice") and cfg.get("audio",{}).get("sample_rate")):
         raise SystemExit("Voice configuration is not valid. No download started.")
+    lock=json.loads((HERE/"tools"/"cori-lock.json").read_text(encoding="utf-8"))
+    for path in models:
+        if sha(path.read_bytes())!=lock["assets"]["models/"+path.name]["sha256"]:
+            raise RuntimeError("Existing Cori files differ from the tested v1.0.0 pair. Keep originals unchanged.")
     hashes={}
     provenance=[]
     try:
@@ -59,7 +69,11 @@ def main():
             parsed=urlparse(url)
             if parsed.scheme!="https" or parsed.hostname!="registry.npmjs.org":
                 raise RuntimeError("Unexpected package host for "+name)
+            pin=next(p for p in lock["packages"] if p["name"]==name)
+            if (version,url,integrity)!=(pin["version"],pin["tarball"],pin["sri"]):
+                raise RuntimeError("npm release lock mismatch")
             archive=fetch(url)
+            if sha(archive)!=pin["sha256"]:raise RuntimeError("Archive lock mismatch")
             actual=base64.b64encode(hashlib.sha512(archive).digest()).decode()
             if actual!=b64: raise RuntimeError("npm SRI mismatch: "+name)
             with tarfile.open(fileobj=io.BytesIO(archive),mode="r:gz") as tar:
@@ -77,6 +91,7 @@ def main():
         doc={"schema":"JOPEY-Piper-Pilot-Assets-v1",
              "status":"LOCAL_PILOT_ONLY_NO_PRODUCTION_ATTESTATION",
              "voice":VOICE,"packages":provenance,"assets":hashes}
+        if doc!=lock:raise RuntimeError("Staged runtime lock mismatch")
         (TARGET/"ASSET_HASHES.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8")
         print("PASS: staged",len(hashes),"same-origin assets with recorded SHA-256.")
         print("Browser test directory:",HERE)
