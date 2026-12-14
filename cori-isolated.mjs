@@ -163,11 +163,37 @@ async function start(state){
     if(source){
       bytes=await source.get(path).arrayBuffer();
     }else{
-      if(location.hostname!=='127.0.0.1'||new URLSearchParams(location.search).get('cori')==='local')throw Error('NO_FOLDER');
-      const target=new URL('./piper-local/'+path,import.meta.url);
-      const response=await fetch(target,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:state.abort.signal});
-      if(!response.ok || response.url!==target.href || Number(response.headers.get('Content-Length'))!==pin.bytes)throw Error('ASSET');
-      bytes=await response.arrayBuffer();
+      // The public visitor path serves pinned assets from JOPEY's own origin.
+      // No visitor directory selection or third-party runtime connections.
+      const loopback=location.hostname==='127.0.0.1';
+      const publicSite=location.origin==='https://jopey.uk';
+      if(!loopback && !publicSite)throw Error('ORIGIN');
+      const privatePilot=loopback && new URLSearchParams(location.search).get('piperPilot')==='1';
+      const prefix=privatePilot?'./piper-local/':'./cori-public/';
+      const fetchPinned=async name=>{
+        const target=new URL(prefix+name,import.meta.url);
+        if(target.origin!==location.origin)throw Error('CROSS_ORIGIN');
+        const response=await fetch(target,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:state.abort.signal});
+        if(!response.ok || response.url!==target.href)throw Error('ASSET');
+        return response.arrayBuffer();
+      };
+      if(path==='models/en_GB-cori-medium.onnx' && !privatePilot){
+        // Cloudflare's static assets must each be <=25 MiB. Three pieces
+        // reassemble to the ORIGINAL pinned model before SHA-256 checking.
+        const pieces=[];
+        for(let i=0;i<3;i++){
+          const part=await fetchPinned(path+'.part'+String(i).padStart(2,'0'));
+          const expected=i<2?24*1024*1024:pin.bytes-48*1024*1024;
+          if(part.byteLength!==expected)throw Error('CHUNK_SIZE');
+          pieces.push(new Uint8Array(part));
+        }
+        bytes=new Uint8Array(pin.bytes);
+        let offset=0;
+        for(const piece of pieces){bytes.set(piece,offset);offset+=piece.byteLength;}
+        bytes=bytes.buffer;
+      }else{
+        bytes=await fetchPinned(path);
+      }
     }
     await check(bytes,pin);
     files[path]=bytes;
