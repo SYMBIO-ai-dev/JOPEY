@@ -1,0 +1,55 @@
+{
+  "schema": "JOPEY-Piper-Pilot-Assets-v1",
+  "status": "LOCAL_PILOT_ONLY_NO_PRODUCTION_ATTESTATION",
+  "voice": "en_GB-cori-medium",
+  "packages": [
+    {
+      "name": "onnxruntime-web",
+      "version": "1.17.3",
+      "tarball": "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.17.3.tgz",
+      "sri": "sha512-MSDrNUWgc1biP0YzY488OJ9n/jTMS9EXysgm9Aw4CUj2A836ALbO2J1sgzguWJeVUHTlM6p7tRzo8IGAgaXWKw==",
+      "sha256": "030e82b5f637a4246d83597a011822353b7f7db683958c27c12f9d33643879bd"
+    },
+    {
+      "name": "@diffusionstudio/piper-wasm",
+      "version": "1.0.0",
+      "tarball": "https://registry.npmjs.org/@diffusionstudio/piper-wasm/-/piper-wasm-1.0.0.tgz",
+      "sri": "sha512-4Hgh7wJ1PuGEVgVi1CpducESnyXwjFRJN4zXjYRpxgquM+Zh6Eqq8ZaiGpCKm4yXvT1Y2SPQXbv0dEckFD9NaQ==",
+      "sha256": "e5be7f15b3ec42b09fca3616db2ce3e2cf83faacc9c291c400ccf48a9d85c803"
+    }
+  ],
+  "assets": {
+    "vendor/ort/ort.wasm.min.js": {
+      "sha256": "654435ead2d823e56d5893ec53be49f6ddb7e827096561aae63501071470cf23",
+      "bytes": 145070
+    },
+    "vendor/ort/ort-wasm-simd.wasm": {
+      "sha256": "6783fcd6647ce1b426a527c31412a9c40894552faa609e9c931b3239a3438071",
+      "bytes": 10551547
+    },
+    "vendor/ort/ort-wasm.wasm": {
+      "sha256": "969afd00c79afead28a90b6acd01bd64abe4b5ac8bc9650c3dee3aefc6e0cea6",
+      "bytes": 9726745
+    },
+    "vendor/phonemize/piper_phonemize.js": {
+      "sha256": "fef0c2fc442d24fdef5c7c7cc37d5da2314407640fe11ab1bfe347c723dff19b",
+      "bytes": 120714
+    },
+    "vendor/phonemize/piper_phonemize.wasm": {
+      "sha256": "b777cd107a91d2bcc6a1ea46f2c26a662a7407394fe84589198aeaa83dd7a9d6",
+      "bytes": 635212
+    },
+    "vendor/phonemize/piper_phonemize.data": {
+      "sha256": "29f1025eb23a5b5c192cd14a6efbce4509402ff265405072ee6f7d1a09b78f8c",
+      "bytes": 18077249
+    },
+    "models/en_GB-cori-medium.onnx": {
+      "sha256": "1899f98e5fb8310154f3c2973f4b8a929ba7245e722b3d3a85680b833d95f10d",
+      "bytes": 63531379
+    },
+    "models/en_GB-cori-medium.onnx.json": {
+      "sha256": "e262c16d7f192f69d4edd6b4ef8a5915379e67495fcc402f1ab15eeb33da3d36",
+      "bytes": 4966
+    }
+  }
+}

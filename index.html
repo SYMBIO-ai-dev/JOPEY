@@ -405,14 +405,85 @@ function speechPhrases(text){
     .replace(/ *\n+ */g, "\n")
     .trim().split(/[.!?]+|\n+/).map(part=>part.replace(/[,;:]+/g, " ").replace(/ +/g, " ").trim()).filter(Boolean);
 }
+/* Private loopback test or explicit ?cori=local with user-provided files.
+ * Do not distribute to visitors as default until licensing/privacy/performance review.
+ */
+// Private loopback pilot only. Unknown or constrained devices retain native speech.
+const voiceParams=new URLSearchParams(location.search);
+const folderVoice=(location.origin==="https://jopey.uk" || location.hostname==="127.0.0.1") &&
+  voiceParams.get("cori")==="local";
+const privateVoiceTest=folderVoice || (location.hostname==="127.0.0.1" && voiceParams.get("piperPilot")==="1");
+let folderEngine=null;
+const piperPilotEnabled = privateVoiceTest &&
+  !/CrOS|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) &&
+  !navigator.userAgentData?.mobile && navigator.deviceMemory>=8 &&
+  navigator.hardwareConcurrency>=4 && !navigator.connection?.saveData &&
+  typeof WebAssembly==="object" && typeof BigInt64Array==="function" &&
+  typeof Audio==="function" && typeof URL.createObjectURL==="function";
+let piperPilotCoordinator=null,piperPilotCoordinatorLoader=null,piperSpeechRevision=0;
+function piperIsSpeaking(){return Boolean(piperPilotEnabled && (currentSpokenReply || piperPilotCoordinator?.isSpeaking()));}
+function speechIsSpeaking(){return Boolean(window.speechSynthesis?.speaking)||piperIsSpeaking();}
+function cancelPiperPilot(){++piperSpeechRevision;piperPilotCoordinator?.stop();}
 function speakSophia(text){
+  if(!speechEnabled||!text)return;
+  if(privateVoiceTest && (text.includes("[[SOPHIA_MEMORY:") || text.startsWith("Would you like me to save this in your personal memories?"))){
+    stopSophiaSpeech();
+    return;
+  }
+  if(!piperPilotEnabled || (folderVoice && !folderEngine)){speakSophiaBrowser(text);return;}
+  const phrases=speechPhrases(text);
+  if(!phrases.length)return;
+  const clean=phrases.join(" ");
+  if(clean.length>280){cancelPiperPilot();speakSophiaBrowser(text);return;}
+  cancelPiperPilot();
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  currentSpokenReply=clean;
+  const revision=piperSpeechRevision;
+  if(!piperPilotCoordinatorLoader){
+    let timer;
+    const imports=Promise.all([
+      import("./piper-voice-560.mjs"),
+      import("./piper-fallback-560.mjs")
+    ]);
+    const deadline=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error("PIPER_MODULE_TIMEOUT")),12000);
+    });
+    piperPilotCoordinatorLoader=Promise.race([imports,deadline])
+      .then(([voice,control])=>new control.PiperFallbackCoordinator({
+        loadBridge:()=>new voice.PiperVoiceBridge(folderVoice?{loadEngine:()=>folderEngine}:{}),
+        fallback:(failedText,error)=>{
+          console.warn("Piper unavailable; using browser speech:",error?.name||"Error");
+          if(speechEnabled)speakSophiaBrowser(failedText);
+        },
+        timeoutMs:12000
+      }))
+      .catch(error=>{piperPilotCoordinatorLoader=null;throw error;})
+      .finally(()=>clearTimeout(timer));
+  }
+  piperPilotCoordinatorLoader.then(coordinator=>{
+    if(!speechEnabled||revision!==piperSpeechRevision)return;
+    piperPilotCoordinator=coordinator;
+    return coordinator.speak(clean,{
+      onStart:()=>{if(listeningActive)setListeningLabel("Listening — you can interrupt me");},
+      onEnd:()=>{if(listeningActive)setListeningLabel("Listening — speak whenever you're ready");currentSpokenReply="";}
+    });
+  }).catch(error=>{
+    console.warn("Piper pilot modules unavailable:",error?.name||"Error");
+    if(speechEnabled&&revision===piperSpeechRevision)speakSophiaBrowser(text);
+    piperPilotCoordinatorLoader=null;
+  });
+}
+function speakSophiaBrowser(text){
   if(!speechEnabled||!("speechSynthesis" in window)||!text)return;
   const phrases=speechPhrases(text);
   if(!phrases.length)return;
   window.speechSynthesis.cancel();
   const clean=phrases.join(" ");
   currentSpokenReply=clean;
-  preferredSpeechVoice=chooseSpeechVoice()||preferredSpeechVoice;
+  if(privateVoiceTest){
+    preferredSpeechVoice=availableSpeechVoices().find(v=>v.localService===true && /^en(-|$)/i.test(v.lang));
+    if(!preferredSpeechVoice){currentSpokenReply="";setListeningLabel("No local voice available. Reply shown as text.");return;}
+  }else preferredSpeechVoice=chooseSpeechVoice()||preferredSpeechVoice;
   phrases.forEach((phrase,index)=>{
     const utterance=new SpeechSynthesisUtterance(phrase);
     if(preferredSpeechVoice)utterance.voice=preferredSpeechVoice;
@@ -443,6 +514,7 @@ function looksLikeSophiaEcho(transcript){
   return matching/heard.length>=0.78;
 }
 function stopSophiaSpeech(){
+  cancelPiperPilot();
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   currentSpokenReply="";
 }
@@ -487,9 +559,9 @@ function startListening(){
       transcript=transcript.trim();
       // Stop JOPEY as soon as the browser recognises words that do not sound
       // like her own current reply; wait for the final transcript before sending.
-      if(interim&&window.speechSynthesis&&window.speechSynthesis.speaking&&!looksLikeSophiaEcho(interim))stopSophiaSpeech();
+      if(interim&&speechIsSpeaking()&&!looksLikeSophiaEcho(interim))stopSophiaSpeech();
       if(!transcript||looksLikeSophiaEcho(transcript))return;
-      if(window.speechSynthesis&&window.speechSynthesis.speaking)stopSophiaSpeech();
+      if(speechIsSpeaking())stopSophiaSpeech();
       input.value=transcript;
       if(isMobileDevice())input.blur();
       if(speechRecognition){try{speechRecognition.stop();}catch{}}
@@ -523,7 +595,7 @@ function startListening(){
   try{speechRecognition.start();setListeningLabel("Listening — speak whenever you're ready");}
   catch(error){if(error.name==="InvalidStateError")setListeningLabel("Listening — speak whenever you're ready");else{stopListening();setListeningLabel("I couldn't start the microphone. Check Chrome's microphone permission and try again.");}}
 }
-listenToggle.addEventListener("click",()=>{if(listeningActive)stopListening();else startListening();});
+listenToggle.addEventListener("click",()=>{if(listeningActive){stopListening();stopSophiaSpeech();}else startListening();});
 if(!("speechSynthesis" in window)){
   voiceToggle.disabled=true;
   voiceToggle.textContent="Voice unavailable";
@@ -531,12 +603,62 @@ if(!("speechSynthesis" in window)){
 }else{
   preferredSpeechVoice=chooseSpeechVoice();
   window.speechSynthesis.addEventListener("voiceschanged",()=>{preferredSpeechVoice=chooseSpeechVoice();});
+  // Optional owner-supplied assets. Never request a folder on page load.
+  if(folderVoice && piperPilotEnabled && "webkitdirectory" in document.createElement("input")){
+    const choose=document.createElement("button");
+    choose.type="button";
+    choose.className="soft-button";
+    choose.textContent="Choose CORI folder";
+    choose.title="Select only your piper-local folder. Files stay in this tab.";
+    voiceToggle.after(choose);
+    let folderRevision=0;
+    choose.onclick=()=>{
+      if(folderEngine){
+        stopSophiaSpeech();
+        folderEngine.release();
+        folderEngine=null;
+        choose.textContent="Choose CORI folder";
+        setListeningLabel("CORI disconnected.");
+        return;
+      }
+      const revision=++folderRevision;
+      const input=document.createElement("input");
+      input.type="file";
+      input.webkitdirectory=true;
+      input.onchange=async()=>{
+        if(revision!==folderRevision){input.value="";return;}
+        choose.disabled=true;
+        try{
+          const engine=await import("./cori-isolated.mjs");
+          if(revision!==folderRevision)return;
+          await engine.selectFiles([...input.files],()=>revision===folderRevision);
+          if(revision!==folderRevision)return;
+          stopSophiaSpeech();
+          folderEngine=engine;
+          choose.textContent="Disconnect CORI";
+          setListeningLabel("CORI verified. Use Voice to hear replies.");
+        }catch{
+          if(revision!==folderRevision)return;
+          setListeningLabel("Folder did not match the verified CORI files. Local browser voice or text will be used.");
+        }finally{input.value="";if(revision===folderRevision)choose.disabled=false;}
+      };
+      input.click();
+    };
+    window.addEventListener("pagehide",()=>{
+      ++folderRevision;
+      if(folderEngine || choose.disabled)setListeningLabel("CORI disconnected.");
+      choose.disabled=false;
+      folderEngine?.release();
+      folderEngine=null;
+      choose.textContent="Choose CORI folder";
+    });
+  }
   voiceToggle.addEventListener("click",()=>{
     speechEnabled=!speechEnabled;
     voiceToggle.textContent=speechEnabled?"Voice: On":"Voice: Off";
     voiceToggle.setAttribute("aria-pressed",String(speechEnabled));
     if(speechEnabled)speakSophia("Hello. It's lovely to speak with you.");
-    else window.speechSynthesis.cancel();
+    else stopSophiaSpeech();
   });
 }
 
@@ -754,6 +876,7 @@ function deviceClockContext(now=new Date()){
   }catch{return "";}
 }
 async function sendMessage(){const message=input.value.trim();if(!message||!ready||busy)return;
+  stopSophiaSpeech();
 if(/^\/(?:develop|reason)(?:[ \t]|$)/i.test(message)){
   busy=true;
   input.value="";
@@ -814,7 +937,7 @@ $("skipVisitorName").addEventListener("click",()=>{savePreferredName("");visitor
 $("homeSaveVisitorName").addEventListener("click",()=>{const field=$("homeVisitorNameInput"),name=field.value.trim();if(!name){$("homeVisitorNameStatus").textContent="Please enter a name, or choose Skip.";return;}if(name.length>40){$("homeVisitorNameStatus").textContent="Please use 40 characters or fewer.";return;}savePreferredName(name);if(visitorNameInput)visitorNameInput.value=name;$("visitorNameStatus").textContent="JOPEY will call you "+name+" during this visit.";logActivity("Visitor name saved",name);navigate("chat");});
 $("homeSkipVisitorName").addEventListener("click",()=>{savePreferredName("");if(visitorNameInput)visitorNameInput.value="";$("homeVisitorNameStatus").textContent="No problem. JOPEY will greet you without a name.";$("visitorNameStatus").textContent="JOPEY will greet you without using a name.";logActivity("Visitor chose not to use a name");navigate("chat");});
 renderWelcome();
-window.addEventListener("pagehide",()=>{if(listeningActive)stopListening();});
+window.addEventListener("pagehide",()=>{stopSophiaSpeech();if(listeningActive)stopListening();});
 window.addEventListener("pageshow",event=>{if(event.persisted){visitorName="";visitorNameChosen=false;if(visitorNameInput)visitorNameInput.value="";renderWelcome();}});
 
 function refreshGitHubStatus(){const text=githubSession&&githubLogin?"Connected as "+githubLogin:"GitHub sign-in is temporarily available on the original website only.";$("homeGitHubStatus").textContent=text;}
