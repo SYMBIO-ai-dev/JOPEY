@@ -225,7 +225,9 @@ export function predict({text,voiceId,signal}){
     state.reject=reject;
     signal?.addEventListener('abort',()=>{if(active===state && serial===id && state.reject)shutdown(state);},{once:true});
     clearTimeout(state.timer);
-    state.timer=setTimeout(()=>shutdown(state),10500);
+    // A cold public download may require more time than the local-file pilot.
+    const publicLoading=!selected && location.origin==='https://jopey.uk';
+    state.timer=setTimeout(()=>shutdown(state),publicLoading?45000:10500);
     const speak=()=>state.port.postMessage({text,id});
     state.port.onmessage=({data})=>{
       if(state!==active)return;
