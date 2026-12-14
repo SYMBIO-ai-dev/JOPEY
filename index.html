@@ -405,16 +405,17 @@ function speechPhrases(text){
     .replace(/ *\n+ */g, "\n")
     .trim().split(/[.!?]+|\n+/).map(part=>part.replace(/[,;:]+/g, " ").replace(/ +/g, " ").trim()).filter(Boolean);
 }
-/* Private loopback test or explicit ?cori=local with user-provided files.
- * Do not distribute to visitors as default until licensing/privacy/performance review.
+/* PUBLIC RELEASE CANDIDATE ONLY: do not deploy until binary-source licensing
+ * and asset hosting are verified. Visitors do NOT select files or install software.
+ * Voice remains user-initiated; unavailable CORI falls back to browser speech.
  */
-// Private loopback pilot only. Unknown or constrained devices retain native speech.
 const voiceParams=new URLSearchParams(location.search);
 const folderVoice=(location.origin==="https://jopey.uk" || location.hostname==="127.0.0.1") &&
   voiceParams.get("cori")==="local";
 const privateVoiceTest=folderVoice || (location.hostname==="127.0.0.1" && voiceParams.get("piperPilot")==="1");
+const publicCoriVoice=location.origin==="https://jopey.uk" && !folderVoice;
 let folderEngine=null;
-const piperPilotEnabled = privateVoiceTest &&
+const piperPilotEnabled = (privateVoiceTest || publicCoriVoice) &&
   !/CrOS|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) &&
   !navigator.userAgentData?.mobile && navigator.deviceMemory>=8 &&
   navigator.hardwareConcurrency>=4 && !navigator.connection?.saveData &&
@@ -426,7 +427,7 @@ function speechIsSpeaking(){return Boolean(window.speechSynthesis?.speaking)||pi
 function cancelPiperPilot(){++piperSpeechRevision;piperPilotCoordinator?.stop();}
 function speakSophia(text){
   if(!speechEnabled||!text)return;
-  if(privateVoiceTest && (text.includes("[[SOPHIA_MEMORY:") || text.startsWith("Would you like me to save this in your personal memories?"))){
+  if((privateVoiceTest || publicCoriVoice) && (text.includes("[[SOPHIA_MEMORY:") || text.startsWith("Would you like me to save this in your personal memories?"))){
     stopSophiaSpeech();
     return;
   }
@@ -438,6 +439,7 @@ function speakSophia(text){
   cancelPiperPilot();
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   currentSpokenReply=clean;
+  if(publicCoriVoice)setListeningLabel("Preparing CORI voice on this device…");
   const revision=piperSpeechRevision;
   if(!piperPilotCoordinatorLoader){
     let timer;
@@ -455,7 +457,7 @@ function speakSophia(text){
           console.warn("Piper unavailable; using browser speech:",error?.name||"Error");
           if(speechEnabled)speakSophiaBrowser(failedText);
         },
-        timeoutMs:12000
+        timeoutMs:publicCoriVoice?45000:12000
       }))
       .catch(error=>{piperPilotCoordinatorLoader=null;throw error;})
       .finally(()=>clearTimeout(timer));
@@ -480,7 +482,7 @@ function speakSophiaBrowser(text){
   window.speechSynthesis.cancel();
   const clean=phrases.join(" ");
   currentSpokenReply=clean;
-  if(privateVoiceTest){
+  if(privateVoiceTest || publicCoriVoice){
     preferredSpeechVoice=availableSpeechVoices().find(v=>v.localService===true && /^en(-|$)/i.test(v.lang));
     if(!preferredSpeechVoice){currentSpokenReply="";setListeningLabel("No local voice available. Reply shown as text.");return;}
   }else preferredSpeechVoice=chooseSpeechVoice()||preferredSpeechVoice;
