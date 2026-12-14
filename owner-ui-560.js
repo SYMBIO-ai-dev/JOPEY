@@ -45,6 +45,20 @@
     if (!response.ok) throw Error(value.error || 'HTTP ' + response.status);
     return value;
   };
+  window.jopeyRunOwnerTool = async command => {
+    if (busy || !hasSession()) throw Error('Sign in to your personal JOPEY account first.');
+    busy = true;
+    const session = token;
+    try {
+      const reply = await request('develop','POST',{command,seq:crypto.randomUUID()});
+      if (token !== session || !hasSession()) throw Error('Session expired.');
+      const result = reply?.result;
+      if (result?.state === 'VERIFIED_REASONING' && Array.isArray(result.steps)) return result;
+      if (result?.state === 'VERIFIED_BOUNDED' && result.receipt &&
+          typeof result.evidence?.source === 'string') return result;
+      throw Error('Invalid owner tools response.');
+    } finally { busy = false; }
+  };
   async function signOut() {
     if (busy) return;
     busy = true;
