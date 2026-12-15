@@ -1,0 +1,53 @@
+{
+  "schema": "JOPEY-CORI-Source-Provenance-v1",
+  "status": "CANDIDATE_SOURCE_PINSET_NOT_VERIFIED_CORRESPONDING_SOURCE",
+  "runtime": [
+    {
+      "name": "@diffusionstudio/piper-wasm",
+      "version": "1.0.0",
+      "source_repo": "https://github.com/diffusionstudio/piper-wasm",
+      "candidate_commit": "69522c832bd52d7c16389e9a8aee568065027689",
+      "role": "wrapper/build recipe",
+      "notes": "README uses mutable shallow clones; npm prebuilt binary is not proven reproducible"
+    },
+    {
+      "name": "wide-video/piper-phonemize",
+      "source_repo": "https://github.com/wide-video/piper-phonemize",
+      "candidate_commit": "cfff8e52ebaea37c7e953ae2d06b174acb827ac4",
+      "role": "candidate phonemizer C++ sources",
+      "notes": "CMake file at commit explicitly downloads rhasspy espeak-ng commit 0f65aa30; package's actual native build input remains unproven"
+    },
+    {
+      "name": "rhasspy/espeak-ng",
+      "source_repo": "https://github.com/rhasspy/espeak-ng",
+      "candidate_commit": "0f65aa301e0d6bae5e172cc74197d32a6182200f",
+      "role": "GPLv3 native eSpeak NG source from candidate CMake reference"
+    },
+    {
+      "name": "rhasspy/espeak-ng data candidate",
+      "source_repo": "https://github.com/rhasspy/espeak-ng",
+      "candidate_commit": "8593723f10cfd9befd50de447f14bf0a9d2a14a4",
+      "role": "possible separately generated eSpeak language data",
+      "notes": "Do not claim this is the true source for the npm bundled .data file"
+    }
+  ],
+  "toolchain": {
+    "emscripten": "3.1.47",
+    "debian": "11.3",
+    "build_instructions": "https://github.com/diffusionstudio/piper-wasm/blob/69522c832bd52d7c16389e9a8aee568065027689/README.md",
+    "required_local_patches": [
+      "wchar.h modification",
+      "generated language data and preload recipe",
+      "CMake build target workaround",
+      "speechWaveGenerator.cpp namespace edit"
+    ],
+    "test_requirements": [
+      "exact asset SHA-256 of rebuilt JS/WASM/data",
+      "phoneme regression for selected en-gb-x-rp",
+      "CORI real ONNX playback",
+      "browser stop/interrupt/fallback",
+      "complete source and build scripts available alongside GPL binaries"
+    ]
+  },
+  "release_gate": "GPL source provenance and independently verified rebuild OR exact existing binary corresponding source MUST be satisfied before deploying vendor JS/WASM/data."
+}

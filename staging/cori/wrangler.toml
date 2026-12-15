@@ -1,0 +1,16 @@
+name = "jopey-cori-stage"
+main = "gateway.mjs"
+compatibility_date = "2025-09-01"
+workers_dev = false
+preview_urls = false
+routes = []
+
+[assets]
+directory = "./probes"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
+
+# Intentionally unbound until a synthetic-only verifier is verified.
+# No production bindings, credentials, AI, database or public endpoint.
