@@ -30,3 +30,48 @@ Once rights are cleared and the owner approves a testing endpoint, use a **separ
 ## Current status
 
 Only local-loopback HTTP / browser evidence for the original unsplit build, local transport and Node/WebCrypto checks for the split package, and reviewed source/legal documents are available. NO real external HTTPS hosted CORI pass and NO binding owner rights grant have been established. Neither PR #6 nor PR #10 is approved for merge. No production deployment has been made.
+
+## Update · 15 December 2026 · isolated split-package evidence
+
+This supersedes the browser limitation above. Use only the private ZIP with SHA-256
+`e59030f508966f9e0d80495cd5e55a52e06de83bb9b5f14b8df34a64a02740c7`.
+The PR root still contains an earlier pilot. Publishing this branch directly
+would not serve the tested site. No distribution approval is implied.
+
+* All 63 checksum entries passed. The two source tarballs and three phonemizer
+  outputs matched their separate manifests. The model reconstructed to the pin above.
+  See [the retraining commit](https://huggingface.co/rhasspy/piper-voices/commit/cf910fb)
+  credited to Michael Hansen. The reader-92 base was trained from scratch.
+  The British fine-tune used the same recordings for 150 epochs. The older
+  Bryce Beattie voice is a predecessor, not the stated parent. Issue 446 had
+  no replies at review. Authorship alone does not establish licensing authority.
+* Headless Chromium used intercepted requests at a synthetic secure origin.
+  No TLS server, public uploads or live services. Actual predict() loaded the
+  three parts and seven other assets. “Good morning. Welcome to Britain.”
+  produced a 92,204-byte WAV, 2.090 seconds, decoded peak above 0.02,
+  and an ended event. Separate desktop UI run with simulated 8 GB and four
+  cores saw playback advance, Voice Off pause it, and Voice On replay it.
+  Missing and byte-altered part00 each rejected before iframe creation.
+  Sandbox source uses allow-scripts and connect-src none. No new listening test.
+* Emulated Android 390 × 844 showed the welcome screen without horizontal
+  overflow and dispatched the greeting to a mock local English speech API.
+  No mobile CORI or physical speaker claim.
+* Isolated browser fixtures for identity, challenge, account and chat produced
+  matching results for the candidate and main b3982d409e58dec3df944cd8ebefc225ff634d03.
+  Manual default, rejection of 8 memories or automatic mode, acceptance of
+  9 manual, Sign Out, visitor reply, /verify via chat and /develop build,
+  /develop recall and /reason via account/develop. This covers UI routing only.
+  Restore that main frontend and remove any separately staged voice assets
+  for rollback. No production changes or remote rollback occurred.
+* The dashboard identified no dedicated protected static candidate. Worker
+  Access requires Zero Trust setup. No changes made. A cookie-only gate
+  conflicts with the candidate's credentials-omit asset requests.
+  Before any sensitive upload, stage harmless placeholders at all 50 paths
+  behind an approved barrier. Run tools/verify_cori_hosted_preview.py with
+  --site pointing to the verified site, --origin pointing to the isolated
+  HTTPS origin and --check-denial from outside the boundary. Require 401/403
+  for ordinary and range GETs on every path and root, including on alternate
+  hostnames. Repeat after deployment. Run without that flag from inside a
+  permitted network to check bytes. The verifier supplies no authentication.
+  Offline fixture tests passed. Hosted checks, real interruption and integrated
+  licensing clearance remain open.
