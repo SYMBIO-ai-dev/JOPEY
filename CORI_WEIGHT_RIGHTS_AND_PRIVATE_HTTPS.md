@@ -75,3 +75,32 @@ would not serve the tested site. No distribution approval is implied.
   permitted network to check bytes. The verifier supplies no authentication.
   Offline fixture tests passed. Hosted checks, real interruption and integrated
   licensing clearance remain open.
+
+### Access preparation · 15 December 2026
+
+The dashboard confirmed Workers Free and offered Zero Trust Free with 50 seats.
+Activation presented a card and an overage authorisation. No activation, billing
+permission, deployment, route or account configuration change was made.
+See [onboarding](https://developers.cloudflare.com/cloudflare-one/setup/) and
+[Access cookies](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/).
+
+Run `python -B test/check_cori_stage.py CANDIDATE` against the extracted private
+split candidate. The offline test exercises 102 ordinary and range denials
+against a local 403 fixture. The simulated transport verifies all ten files
+up to a mock sandbox. Altered, missing and 403 model parts fail before startup.
+No actual Access session, TLS or new audio test is claimed.
+
+`python tools/cori_access_stage.py CANDIDATE NEW_DIRECTORY` emits 50 harmless
+marker files only. Use them first on a separately approved isolated Worker.
+Require a whole-host policy limited to the approved tester, no bypass policies,
+no preview aliases, and no cache reuse. Confirm both anonymous denial and
+authenticated marker delivery for each path before considering protected content.
+A login redirect remains inconclusive in the existing strict 401/403 audit.
+
+With --loader-origin and an exact https://jopey-cori-stage.TENANT.workers.dev
+origin, the output argument instead names a new private loader file. Use only
+in a separate staging copy under cori-v1/cori-isolated.mjs. The browser handles
+same-origin cookies. The module rejects other origins and redirects, disables
+fetch caching and preserves all pins. Public fetch behaviour remains unchanged.
+Keep live JOPEY services blocked during browser testing. Never deploy the test
+scratch directory or the branch root. Rights clearance is still pending.
