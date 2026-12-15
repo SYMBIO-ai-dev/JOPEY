@@ -68,3 +68,29 @@ remain separate.
 
 References: [Worker routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/),
 [limits](https://developers.cloudflare.com/workers/platform/limits/).
+
+## Two-Worker simulation at the approved deployment boundary
+
+The original wrangler.toml remains unbound. The separate verifier.toml and
+paired.toml configurations propose jopey-cori-session and jopey-cori-stage.
+Both disable workers.dev and previews and have no routes. No deployed state
+is asserted. Validate the exact inert inventory with verify.py before use.
+The paired configuration needs a non-secret STAGE_ORIGIN for the test
+request URL. Setting it does not register a hostname.
+
+Run `node test-pair.mjs` in this directory after generating probes.
+The private named SyntheticProbe entrypoint supplies a simulation marker
+only when calling the verifier via the service binding. The public gateway
+reconstructs that request from scratch and never forwards a client marker.
+Every public fixture is denied, including the known positive test label.
+There is no public login or session issuer. The revoked and expired cases
+are fixtures, not a live session lifecycle. The named entrypoint has no
+public URL. It needs a trusted private caller to run a positive hosted test.
+This pair alone cannot prove authenticated public browser delivery.
+
+No simulation code may be used with real CORI assets. A separate genuine
+test identity channel would be required for authenticated browser access.
+Do not turn the fixture labels into passwords. Keep both Workers private.
+For cleanup, first remove any temporary gateway exposure, then remove the
+new gateway before the verifier after verifying their original absence and
+matching deployment IDs. Never delete or replace an existing Worker.
